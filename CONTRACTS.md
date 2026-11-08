@@ -1,4 +1,3 @@
-
 ## Payments Service (port 8085)
 
 Dossier : `payments-service` | Base URL : `http://localhost:8085` (Docker : `http://payments:8085`)
@@ -72,7 +71,17 @@ Réponse 200 : `{ "available": true, "unavailable": [] }`
 ### POST /api/inventory/reserve
 Même requête. **Atomique** : tous les produits sont réservés, ou aucun. Les doublons de `productId` sont fusionnés.
 - 200 : `{ "reserved": true }`
+- 409 : `{ "message": "Insufficient stock.", "detail": "...", "unavailable": [{ "productId": "2", "requested": 5, "available": 1 }] }` (le stock n'est pas modifié)
+- 422 : body invalide, au format `{ "message": "Invalid request body.", "detail": "..." }`
 
+### POST /api/inventory/release
+Même requête. Remet le stock (annulation de commande). Réponse 200 : `{ "released": true }`
+
+### GET /health
+`{ "status": "UP", "service": "inventory" }`
+
+### Appelant : Orders (`INVENTORY_URL`, défaut `http://localhost:8083`)
+Orders appelle `reserve` à la création de la commande (un 409 signifie que la commande est refusée) et `release` à l'annulation.
 
 
 ## Auth Service (port 8081)
@@ -129,6 +138,8 @@ Format `{ "message": "...", "error": "..." }` (les deux clés ont le même texte
 ### Appelants et dépendances
 - Auth n'appelle aucun autre service.
 - Orders, Payments et Shipping valident un token en appelant `GET http://localhost:8081/api/auth/me` avec l'en-tête `Authorization` reçu. Orders utilise `user.id` comme `userId` de la commande.
+
+
 ## Shipping Service (port 8086)
 
 Dossier : `shipping-service` | Base URL : `http://localhost:8086`  | Database : `shipping_db`
@@ -149,6 +160,7 @@ Statut : endpoints REST implémentés. Tests manuels Postman en cours. Intégrat
 
 Requête :
 
+```json
 {
   "orderId": "order-demo-001",
   "address": {
@@ -157,6 +169,7 @@ Requête :
     "city": "Casablanca"
   }
 }
+```
 
 - `orderId` est une chaîne de caractères.
 - `address.name`, `address.address` et `address.city` sont obligatoires.
@@ -172,7 +185,9 @@ Réponse 201 : retourne les informations de la livraison créée, notamment `id`
 
 Requête :
 
+```json
 { "status": "SHIPPED" }
+```
 
 Statuts et transitions autorisés :
 
@@ -188,7 +203,9 @@ Statuts et transitions autorisés :
 
 Les erreurs gérées par `GlobalExceptionHandler` utilisent le format :
 
+```json
 { "message": "Error description", "error": "BAD_REQUEST" }
+```
 
 Codes HTTP possibles selon le type d'erreur :
 
@@ -215,15 +232,3 @@ URL actuelle : `http://localhost:8084`
 - Vérification du paiement auprès d'Orders : implémentée, intégration réelle à vérifier.
 - Authentification / JWT : à confirmer.
 - Tests d'intégration avec Orders : en attente.
-
-- 409 : `{ "message": "Insufficient stock.", "detail": "...", "unavailable": [{ "productId": "2", "requested": 5, "available": 1 }] }` (le stock n'est pas modifié)
-- 422 : body invalide, au format `{ "message": "Invalid request body.", "detail": "..." }`
-
-### POST /api/inventory/release
-Même requête. Remet le stock (annulation de commande). Réponse 200 : `{ "released": true }`
-
-### GET /health
-`{ "status": "UP", "service": "inventory" }`
-
-### Appelant : Orders (`INVENTORY_URL`, défaut `http://localhost:8083`)
-Orders appelle `reserve` à la création de la commande (un 409 signifie que la commande est refusée) et `release` à l'annulation.
