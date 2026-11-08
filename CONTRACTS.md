@@ -72,17 +72,8 @@ Réponse 200 : `{ "available": true, "unavailable": [] }`
 ### POST /api/inventory/reserve
 Même requête. **Atomique** : tous les produits sont réservés, ou aucun. Les doublons de `productId` sont fusionnés.
 - 200 : `{ "reserved": true }`
-- 409 : `{ "message": "Insufficient stock.", "detail": "...", "unavailable": [{ "productId": "2", "requested": 5, "available": 1 }] }` (le stock n'est pas modifié)
-- 422 : body invalide, au format `{ "message": "Invalid request body.", "detail": "..." }`
 
-### POST /api/inventory/release
-Même requête. Remet le stock (annulation de commande). Réponse 200 : `{ "released": true }`
 
-### GET /health
-`{ "status": "UP", "service": "inventory" }`
-
-### Appelant : Orders (`INVENTORY_URL`, défaut `http://localhost:8083`)
-Orders appelle `reserve` à la création de la commande (un 409 signifie que la commande est refusée) et `release` à l'annulation.
 
 ## Auth Service (port 8081)
 
@@ -218,3 +209,21 @@ URL actuelle : `http://localhost:8084`
 - Si la commande n'est pas payée, Shipping refuse la création de la livraison.
 - Shipping ne modifie pas le statut de la commande et ne confirme pas le paiement.
 - L'adresse de livraison est reçue dans le corps du POST `/api/shipments`.
+
+### Intégration
+
+- Vérification du paiement auprès d'Orders : implémentée, intégration réelle à vérifier.
+- Authentification / JWT : à confirmer.
+- Tests d'intégration avec Orders : en attente.
+
+- 409 : `{ "message": "Insufficient stock.", "detail": "...", "unavailable": [{ "productId": "2", "requested": 5, "available": 1 }] }` (le stock n'est pas modifié)
+- 422 : body invalide, au format `{ "message": "Invalid request body.", "detail": "..." }`
+
+### POST /api/inventory/release
+Même requête. Remet le stock (annulation de commande). Réponse 200 : `{ "released": true }`
+
+### GET /health
+`{ "status": "UP", "service": "inventory" }`
+
+### Appelant : Orders (`INVENTORY_URL`, défaut `http://localhost:8083`)
+Orders appelle `reserve` à la création de la commande (un 409 signifie que la commande est refusée) et `release` à l'annulation.
