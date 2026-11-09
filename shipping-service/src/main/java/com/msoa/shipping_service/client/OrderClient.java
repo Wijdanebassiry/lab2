@@ -2,6 +2,7 @@
 package com.msoa.shipping_service.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -15,14 +16,19 @@ import org.springframework.web.server.ResponseStatusException;
 public class OrderClient {
 
     private final RestTemplate restTemplate;
+    private final String ordersUrl;
 
-    public OrderClient(RestTemplateBuilder builder) {
+    public OrderClient(
+            RestTemplateBuilder builder,
+            @Value("${orders.url}") String ordersUrl
+    ) {
         this.restTemplate = builder.build();
+        this.ordersUrl = ordersUrl;
     }
 
     public void verifyOrderIsPaid(String orderId) {
 
-        String url = "http://localhost:8084/api/orders/" + orderId;
+        String url = ordersUrl + "/api/orders/" + orderId;
 
         try {
 
