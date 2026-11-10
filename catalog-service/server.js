@@ -5,7 +5,7 @@ const helmet = require('helmet');
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 
-// Configuration
+// Config
 const PORT = Number(process.env.PORT);
 const HOST = process.env.HOST;
 const ALLOWED_ORIGINS = process.env.FRONTEND_ORIGIN.split(',').map(s => s.trim()).filter(Boolean);
@@ -22,7 +22,7 @@ app.use(cors({ origin: ALLOWED_ORIGINS, methods: ['GET'], allowedHeaders: ['Cont
 app.use(express.json({ limit: '10kb' }));
 
 // Database
-const dbPath = path.resolve(__dirname, 'catalog.db');
+const dbPath = process.env.DB_PATH || path.resolve(__dirname, 'catalog.db');
 const db = new sqlite3.Database(dbPath, (err) => {
     if (err) console.error(`[Catalog] Database error: ${err.message}`);
     else {
@@ -61,4 +61,8 @@ app.use((err, req, res, next) => {
     res.status(500).json({ message: 'Internal server error' });
 });
 
-app.listen(PORT, HOST, () => console.log(`[Catalog] Independent Service listening on ${HOST}:${PORT}`));
+if (require.main === module) {
+    app.listen(PORT, HOST, () => console.log(`[Catalog] Independent Service listening on ${HOST}:${PORT}`));
+}
+
+module.exports = { app, db };

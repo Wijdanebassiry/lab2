@@ -82,3 +82,50 @@ Même requête. Remet le stock (annulation de commande). Réponse 200 : `{ "rele
 
 ### Appelant : Orders (`INVENTORY_URL`, défaut `http://localhost:8083`)
 Orders appelle `reserve` à la création de la commande (un 409 signifie que la commande est refusée) et `release` à l'annulation.
+
+## Catalog Service (port 8082)
+
+Dossier : `catalog-service` | Base URL : `http://localhost:8082` (Docker : `http://catalog:8082`)
+Stack : Node.js + Express 5 + SQLite (`catalog.db`)
+Statut : tous les endpoints sont implémentés et testés (9 tests automatiques avec `npm test`). Service en lecture seule, sans authentification.
+Les `id` sont les mêmes que ceux du frontend et d'Inventory (1 à 6). Ici ils sont renvoyés en **nombre** (Inventory les renvoie en chaîne).
+
+### Objet product
+```json
+{
+  "id": 1,
+  "name": "ThinkPad Laptop",
+  "category": "Electronics",
+  "price": 8499.0,
+  "image": "",
+  "description": "Business laptop"
+}
+```
+`price` est un nombre. `image` peut être une chaîne vide.
+
+### GET /products
+200 : tableau de tous les produits.
+
+### GET /products/:id
+200 : l'objet product.
+
+### Erreurs
+Format `{ "message": "..." }`.
+
+| Code | Message | Cas |
+|---|---|---|
+| 400 | Invalid product id. | id de plus de 100 caractères |
+| 400 | Malformed JSON body. | corps JSON mal formé |
+| 404 | Product not found. | id inconnu |
+| 404 | Not found | route inconnue |
+| 500 | Internal server error | erreur inattendue |
+
+### CORS
+Seules les origines de `FRONTEND_ORIGIN` sont autorisées, méthode `GET` uniquement.
+
+### Configuration
+Variables d'environnement obligatoires : `HOST`, `PORT` (8082), `FRONTEND_ORIGIN` (voir `.env.example`).
+
+### Appelants et dépendances
+- Catalog n'appelle aucun autre service.
+- Le frontend appelle Catalog pour afficher les produits. Le stock disponible vient d'Inventory.
