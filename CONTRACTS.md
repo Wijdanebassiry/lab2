@@ -142,23 +142,47 @@ Format `{ "message": "...", "error": "..." }` (les deux clés ont le même texte
 
 ## Shipping Service (port 8086)
 
-Dossier : `shipping-service` | Base URL : `http://localhost:8086`  | Database : `shipping_db`
+### Responsabilité
 
-Statut : endpoints REST implémentés. Tests manuels Postman en cours. Intégration avec Orders à vérifier.
+Le microservice Shipping gère la création et le suivi des livraisons associées aux commandes.
 
-### GET /api/shipments
+Une livraison ne peut être créée que si la commande correspondante existe et possède le statut `PAID`.
 
-200 : retourne la liste de toutes les livraisons.
+Shipping ne modifie pas directement le statut d'une commande dans Orders.
 
-### GET /api/shipments/order/{orderId}
+### Port
 
-200 : retourne la livraison associée à la commande.
+- Port : `8086`
+- Base de données : `shipping_db`
 
-404 : aucune livraison trouvée pour cette commande.
+### Configuration
 
-### POST /api/shipments
+Les URLs des microservices externes sont configurables à travers les variables d'environnement suivantes :
 
-Requête :
+| Variable | Valeur par défaut |
+|---|---|
+| `DB_URL` | `jdbc:mysql://localhost:3306/shipping_db` |
+| `DB_USERNAME` | `root` |
+| `DB_PASSWORD` | vide |
+| `ORDERS_URL` | `http://localhost:8084` |
+| `AUTH_URL` | `http://localhost:8081` |
+
+### Endpoints REST
+
+Toutes les routes métier nécessitent un token JWT valide.
+
+| Méthode | Endpoint | Description |
+|---|---|---|
+| GET | `/api/shipments` | Récupérer toutes les livraisons |
+| GET | `/api/shipments/order/{orderId}` | Récupérer la livraison d'une commande |
+| POST | `/api/shipments` | Créer une livraison |
+| PATCH | `/api/shipments/{id}/status` | Modifier le statut d'une livraison |
+
+### Création d'une livraison
+
+**Requête :** `POST /api/shipments`
+
+Exemple de corps JSON :
 
 ```json
 {
@@ -171,64 +195,49 @@ Requête :
 }
 ```
 
-- `orderId` est une chaîne de caractères.
-- `address.name`, `address.address` et `address.city` sont obligatoires.
-- Le montant n'est pas envoyé.
-- Le backend génère l'ID et le numéro de suivi (`trackingNumber`).
-- Le statut initial est `PREPARING`.
-- La création est autorisée uniquement si la commande existe et possède le statut `PAID`.
+Avant de créer la livraison, Shipping appelle le microservice Orders :
+
+`GET {ORDERS_URL}/api/orders/{orderId}`
+
+Conditions :
+
+- La commande doit exister.
+- Son statut doit être `PAID`.
 - Une seule livraison est autorisée par commande.
 
-Réponse 201 : retourne les informations de la livraison créée, notamment `id`, `orderId`, `trackingNumber`, `name`, `address`, `city`, `status`, `createdAt` et `updatedAt`.
+En cas de commande inexistante ou non payée, la création est refusée.
 
-### PATCH /api/shipments/{id}/status
+Lorsqu'elle est créée, la livraison reçoit le statut initial `PREPARING` et un numéro de suivi unique.
 
-Requête :
+### Gestion des statuts
 
-```json
-{ "status": "SHIPPED" }
-```
+Les transitions autorisées sont :
 
-Statuts et transitions autorisés :
+`PREPARING → SHIPPED → IN_TRANSIT → DELIVERED`
 
-- `PREPARING` → `SHIPPED`
-- `SHIPPED` → `IN_TRANSIT`
-- `IN_TRANSIT` → `DELIVERED`
+Toute transition non autorisée est refusée.
 
-400 : transition de statut invalide.
+Le statut `CANCELLED` est défini dans l'énumération, mais aucune transition vers ce statut n'est actuellement autorisée.
 
-404 : livraison introuvable.
+**Important :** Shipping ne met pas à jour directement le statut de la commande dans Orders. La synchronisation éventuelle entre les deux services reste à définir avec l'équipe.
 
-### Format des erreurs
+### Authentification JWT
 
-Les erreurs gérées par `GlobalExceptionHandler` utilisent le format :
+Les routes métier sont protégées par un filtre JWT.
 
-```json
-{ "message": "Error description", "error": "BAD_REQUEST" }
-```
+- Header requis : `Authorization: Bearer <token>`
+- Algorithme du token : HS256 côté Auth.
+- Validation : appel à `GET {AUTH_URL}/api/auth/me`.
+- Token absent ou invalide : réponse HTTP `401 UNAUTHORIZED`.
 
-Codes HTTP possibles selon le type d'erreur :
+Les requêtes `OPTIONS` sont autorisées pour le traitement CORS.
 
-| Code | Cas |
-|---|---|
-| 400 | Données invalides ou transition de statut interdite |
-| 404 | Livraison ou commande introuvable |
-| 409 | Livraison déjà créée pour cette commande |
-| 502 | Erreur de communication avec Orders |
-| 503 | Orders Service indisponible |
+### Tests et déploiement
 
-### Dépendance : Shipping appelle Orders
+- Tests unitaires du service avec JUnit et Mockito.
+- Test de chargement du contexte Spring avec H2.
+- Résultat actuel : 9 tests exécutés, 0 échec, 0 erreur.
+- Dockerfile multi-stage disponible pour construire et exécuter le service.
+- Port exposé dans le conteneur : `8086`.
 
-URL actuelle : `http://localhost:8084`
-
-- `GET /api/orders/{orderId}` permet de vérifier l'existence de la commande.
-- Le champ `status` de la réponse doit être égal à `PAID`.
-- Si la commande n'est pas payée, Shipping refuse la création de la livraison.
-- Shipping ne modifie pas le statut de la commande et ne confirme pas le paiement.
-- L'adresse de livraison est reçue dans le corps du POST `/api/shipments`.
-
-### Intégration
-
-- Vérification du paiement auprès d'Orders : implémentée, intégration réelle à vérifier.
-- Authentification / JWT : à confirmer.
-- Tests d'intégration avec Orders : en attente.
+**État de l'intégration :** les tests unitaires et le démarrage Docker ont été vérifiés. La validation complète des échanges avec les microservices Auth et Orders dépend encore de leur disponibilité et des tests d'intégration.
