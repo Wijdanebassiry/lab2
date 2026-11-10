@@ -5,7 +5,7 @@ const helmet = require('helmet');
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 
-// Config
+// Configuration
 const PORT = Number(process.env.PORT);
 const HOST = process.env.HOST;
 const ALLOWED_ORIGINS = process.env.FRONTEND_ORIGIN.split(',').map(s => s.trim()).filter(Boolean);
