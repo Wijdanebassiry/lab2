@@ -75,7 +75,7 @@ function normalizeItems(items) {
     return [];
   }
   return items.map((item) => ({
-    product_id: String(item.product_id),
+    product_id: String(item.product_id ?? item.productId),
     quantity: Number(item.quantity),
   }));
 }
