@@ -1,0 +1,8 @@
+**/node_modules
+**/.git
+**/.env
+**/.venv
+**/__pycache__
+**/*.log
+**/coverage
+**/.pytest_cache
