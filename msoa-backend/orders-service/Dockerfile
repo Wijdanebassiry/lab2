@@ -10,4 +10,5 @@ COPY msoa_sqlite_databases/orders/seed.sql ./msoa_sqlite_databases/orders/seed.s
 
 WORKDIR /app/orders-service
 
+EXPOSE 8084
 CMD ["sh", "-c", "npm run init-db && npm start"]
