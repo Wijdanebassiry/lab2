@@ -44,6 +44,22 @@ print(call("POST", "/api/payments", {"orderId": order_id, "method": "CARD"}, tok
 print("\n6) Order status (must be PAID):")
 print(call("GET", f"/api/orders/{order_id}", token=token))
 
-time.sleep(5)
-print("\n7) Shipment created by RabbitMQ message:")
-print(call("GET", f"/api/shipments/order/{order_id}", token=token))
+print("\n7) Waiting for Shipment (RabbitMQ -> Shipping):")
+deadline = time.time() + 30
+shipment_status, shipment = 404, None
+
+while time.time() < deadline:
+    shipment_status, shipment = call(
+        "GET", f"/api/shipments/order/{order_id}", token=token
+    )
+    if shipment_status == 200:
+        break
+    if shipment_status != 404:
+        break
+    time.sleep(1)
+
+print(shipment_status, shipment)
+if shipment_status != 200:
+    raise SystemExit("FLOW TEST FAILED: shipment was not found within 30 seconds.")
+
+print("\nFLOW TEST PASSED: Order, Inventory, Payment and Shipment are working.")

@@ -401,7 +401,7 @@ app.post("/api/orders", authenticate, async (req, res) => {
       }
     }
 
-    res.status(error.status || 500).json({
+    res.status(error.status || error.statusCode || 500).json({
       message: error.message || "Failed to create order."
     });
   }
