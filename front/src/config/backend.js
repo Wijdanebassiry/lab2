@@ -7,13 +7,15 @@ const BACKEND_MODE = {
   SHIPPING: "rest",
 };
 
+const GATEWAY_URL = import.meta.env.VITE_API_GATEWAY_URL || "http://localhost:8080";
+
 const API_URLS = {
-  AUTH: "http://localhost:8081",
-  CATALOG: "http://localhost:8082",
-  INVENTORY: "http://localhost:8083",
-  ORDERS: "http://localhost:8084",
-  PAYMENTS: "http://localhost:8085",
-  SHIPPING: "http://localhost:8086",
+  AUTH: GATEWAY_URL,
+  CATALOG: GATEWAY_URL,
+  INVENTORY: GATEWAY_URL,
+  ORDERS: GATEWAY_URL,
+  PAYMENTS: GATEWAY_URL,
+  SHIPPING: GATEWAY_URL,
 };
 
 export { BACKEND_MODE, API_URLS };

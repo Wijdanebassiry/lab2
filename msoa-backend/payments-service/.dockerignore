@@ -1,0 +1,16 @@
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+*.db
+*.db-shm
+*.db-wal
+tests/
+fake_orders.py
+payment-openapi.json
+.env
+.git/
+.gitignore
+README.md
+*.log
