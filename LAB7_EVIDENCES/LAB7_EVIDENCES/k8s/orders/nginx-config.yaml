@@ -1,0 +1,16 @@
+upstream orders_backend {
+    server 10.42.0.24:8084 weight=1;
+    server 10.42.0.21:8084 weight=2;
+    server 10.42.0.22:8084 weight=3;
+}
+
+server {
+    listen 80;
+
+    location / {
+        proxy_pass http://orders_backend;
+
+        add_header X-Upstream-Addr $upstream_addr always;
+    }
+}
+

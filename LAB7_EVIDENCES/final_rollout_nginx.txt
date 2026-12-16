@@ -1,0 +1,1 @@
+deployment "orders-nginx-deployment" successfully rolled out

@@ -1,0 +1,37 @@
+On branch orders-kubernetes-pr
+Your branch is up to date with 'origin/orders-kubernetes-pr'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   k8s/orders/deployment.yaml
+	modified:   k8s/orders/nginx-config.yaml
+	modified:   k8s/orders/nginx-configmap.yaml
+	modified:   k8s/orders/nginx-deployment.yaml
+	modified:   k8s/orders/nginx-service.yaml
+	modified:   k8s/orders/service.yaml
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.dockerignore
+	.gitignore
+	CONTRACTS.md
+	LAB7_EVIDENCES/
+	MSOA_TP_SQLite_6_Services_2026-11-05.zip
+	Orders Service running on port 8084..png
+	PAID.png
+	auth-service/
+	catalog-service/
+	eslint.config.js
+	index.html
+	inspect-schema.cjs
+	inventory-service/
+	msoa_sqlite_databases/
+	orders-service/
+	package-lock.json
+	package.json
+	public/
+	src/
+	vite.config.js
+
+no changes added to commit (use "git add" and/or "git commit -a")

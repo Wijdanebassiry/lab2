@@ -1,0 +1,81 @@
+LAST SEEN   TYPE      REASON                           OBJECT                                        MESSAGE
+12h         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-rrkpc         Liveness probe failed: Get "http://10.42.0.22:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+12h         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-rrkpc         Readiness probe failed: Get "http://10.42.0.22:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+12h         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-8kr5k         Readiness probe failed: Get "http://10.42.0.21:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+12h         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-d8vqd         Readiness probe failed: Get "http://10.42.0.24:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+13h         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-d8vqd         Liveness probe failed: Get "http://10.42.0.24:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+13h         Normal    Killing                          pod/orders-deployment-cc9b89647-d8vqd         Container orders failed liveness probe, will be restarted
+13h         Normal    Killing                          pod/orders-deployment-cc9b89647-rrkpc         Container orders failed liveness probe, will be restarted
+12h         Normal    NodeNotReady                     node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeNotReady
+12h         Warning   NodeNotReady                     pod/orders-nginx-deployment-b46cf74fc-xdhjk   Node is not ready
+13h         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-d8vqd         Readiness probe failed: Get "http://10.42.0.24:8084/": dial tcp 10.42.0.24:8084: connect: connection refused
+12h         Warning   FailedToUpdateEndpointSlices     service/orders-nginx-service                  Error updating Endpoint Slices for Service default/orders-nginx-service: failed to update orders-nginx-service-2mj2w EndpointSlice for Service default/orders-nginx-service: Timeout: request did not complete within requested timeout - context deadline exceeded
+13h         Normal    Pulled                           pod/orders-deployment-cc9b89647-d8vqd         Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+12h         Warning   NodeNotReady                     pod/orders-deployment-cc9b89647-8kr5k         Node is not ready
+13h         Normal    Created                          pod/orders-deployment-cc9b89647-d8vqd         Container created
+12h         Normal    TaintManagerEviction             pod/orders-deployment-cc9b89647-8kr5k         Cancelling deletion of Pod default/orders-deployment-cc9b89647-8kr5k
+12h         Normal    TaintManagerEviction             pod/orders-deployment-cc9b89647-rrkpc         Cancelling deletion of Pod default/orders-deployment-cc9b89647-rrkpc
+13h         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-rrkpc         Readiness probe failed: Get "http://10.42.0.22:8084/": dial tcp 10.42.0.22:8084: connect: connection refused
+12h         Normal    TaintManagerEviction             pod/orders-nginx-deployment-b46cf74fc-xdhjk   Cancelling deletion of Pod default/orders-nginx-deployment-b46cf74fc-xdhjk
+12h         Normal    TaintManagerEviction             pod/orders-deployment-cc9b89647-d8vqd         Cancelling deletion of Pod default/orders-deployment-cc9b89647-d8vqd
+13h         Normal    Started                          pod/orders-deployment-cc9b89647-d8vqd         Container started
+13h         Normal    Pulled                           pod/orders-deployment-cc9b89647-rrkpc         Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+13h         Normal    Created                          pod/orders-deployment-cc9b89647-rrkpc         Container created
+13h         Normal    Started                          pod/orders-deployment-cc9b89647-rrkpc         Container started
+12h         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-8kr5k         Liveness probe failed: Get "http://10.42.0.21:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+12h         Normal    NodeHasNoDiskPressure            node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeHasNoDiskPressure
+12h         Normal    NodeHasSufficientMemory          node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeHasSufficientMemory
+12h         Normal    NodeHasSufficientPID             node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeHasSufficientPID
+12h         Normal    NodeReady                        node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeReady
+12h         Normal    Killing                          pod/orders-deployment-cc9b89647-8kr5k         Container orders failed liveness probe, will be restarted
+12h         Normal    Started                          pod/orders-deployment-cc9b89647-8kr5k         Container started
+12h         Normal    Created                          pod/orders-deployment-cc9b89647-8kr5k         Container created
+12h         Normal    Pulled                           pod/orders-deployment-cc9b89647-8kr5k         Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+14m         Normal    CertificateExpirationOK          node/k3d-msoa-lab7-server-0                   Node and Certificate Authority certificates managed by k3s are OK
+14m         Normal    NodeAllocatableEnforced          node/k3d-msoa-lab7-server-0                   Updated Node Allocatable limit across pods
+14m         Normal    Starting                         node/k3d-msoa-lab7-server-0                   
+14m         Normal    Starting                         node/k3d-msoa-lab7-server-0                   Starting kubelet.
+6m59s       Normal    NodeHasNoDiskPressure            node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeHasNoDiskPressure
+6m59s       Normal    NodeHasSufficientPID             node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeHasSufficientPID
+14m         Warning   Rebooted                         node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 has been rebooted, boot id: e39efe7a-e9a3-4105-8a2a-e69a0092a77d
+6m59s       Normal    NodeHasSufficientMemory          node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeHasSufficientMemory
+14m         Normal    SandboxChanged                   pod/orders-nginx-deployment-b46cf74fc-xdhjk   Pod sandbox changed, it will be killed and re-created.
+14m         Normal    SandboxChanged                   pod/orders-deployment-cc9b89647-rrkpc         Pod sandbox changed, it will be killed and re-created.
+14m         Normal    RegisteredNode                   node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 event: Registered Node k3d-msoa-lab7-server-0 in Controller
+14m         Normal    SandboxChanged                   pod/orders-deployment-cc9b89647-d8vqd         Pod sandbox changed, it will be killed and re-created.
+14m         Normal    SandboxChanged                   pod/orders-deployment-cc9b89647-8kr5k         Pod sandbox changed, it will be killed and re-created.
+14m         Normal    NodePasswordValidationComplete   node/k3d-msoa-lab7-server-0                   Deferred node password secret validation complete
+6m13s       Normal    Pulled                           pod/orders-deployment-cc9b89647-rrkpc         Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+6m6s        Normal    Pulled                           pod/orders-deployment-cc9b89647-8kr5k         Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+14m         Normal    Pulled                           pod/orders-deployment-cc9b89647-d8vqd         Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+14m         Normal    Pulled                           pod/orders-nginx-deployment-b46cf74fc-xdhjk   Container image "nginx:1.27" already present on machine and can be accessed by the pod
+14m         Normal    Created                          pod/orders-nginx-deployment-b46cf74fc-xdhjk   Container created
+13m         Normal    Created                          pod/orders-deployment-cc9b89647-d8vqd         Container created
+6m3s        Normal    Created                          pod/orders-deployment-cc9b89647-rrkpc         Container created
+13m         Normal    Started                          pod/orders-nginx-deployment-b46cf74fc-xdhjk   Container started
+13m         Normal    Started                          pod/orders-deployment-cc9b89647-d8vqd         Container started
+6m1s        Normal    Started                          pod/orders-deployment-cc9b89647-rrkpc         Container started
+12m         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-rrkpc         Startup probe failed: Get "http://10.42.0.31:8084/": dial tcp 10.42.0.31:8084: connect: connection refused
+12m         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-d8vqd         Startup probe failed: Get "http://10.42.0.32:8084/": dial tcp 10.42.0.32:8084: connect: connection refused
+6m4s        Normal    Created                          pod/orders-deployment-cc9b89647-8kr5k         Container created
+6m1s        Normal    Started                          pod/orders-deployment-cc9b89647-8kr5k         Container started
+13m         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-rrkpc         Startup probe failed: Get "http://10.42.0.31:8084/": dial tcp 10.42.0.31:8084: connect: connection refused (Client.Timeout exceeded while awaiting headers)
+5m32s       Warning   Unhealthy                        pod/orders-deployment-cc9b89647-8kr5k         Startup probe failed: Get "http://10.42.0.30:8084/": dial tcp 10.42.0.30:8084: connect: connection refused
+7m16s       Warning   Unhealthy                        pod/orders-deployment-cc9b89647-8kr5k         Readiness probe failed: Get "http://10.42.0.30:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+7m10s       Normal    NodeNotReady                     node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeNotReady
+9m50s       Warning   Unhealthy                        pod/orders-deployment-cc9b89647-rrkpc         Liveness probe failed: Get "http://10.42.0.31:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+7m8s        Warning   NodeNotReady                     pod/orders-deployment-cc9b89647-d8vqd         Node is not ready
+7m7s        Warning   NodeNotReady                     pod/orders-nginx-deployment-b46cf74fc-xdhjk   Node is not ready
+21s         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-rrkpc         Readiness probe failed: Get "http://10.42.0.31:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+7m21s       Warning   Unhealthy                        pod/orders-deployment-cc9b89647-d8vqd         Readiness probe failed: Get "http://10.42.0.32:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m59s       Warning   NodeNotReady                     pod/orders-deployment-cc9b89647-8kr5k         Node is not ready
+19s         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-8kr5k         Liveness probe failed: Get "http://10.42.0.30:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m58s       Warning   NodeNotReady                     pod/orders-deployment-cc9b89647-rrkpc         Node is not ready
+21s         Warning   Unhealthy                        pod/orders-deployment-cc9b89647-d8vqd         Liveness probe failed: Get "http://10.42.0.32:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+7m19s       Normal    NodeNotReady                     node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeNotReady
+7m10s       Normal    Killing                          pod/orders-deployment-cc9b89647-rrkpc         Container orders failed liveness probe, will be restarted
+7m12s       Warning   ContainerGCFailed                node/k3d-msoa-lab7-server-0                   rpc error: code = DeadlineExceeded desc = context deadline exceeded
+7m10s       Normal    Killing                          pod/orders-deployment-cc9b89647-8kr5k         Container orders failed liveness probe, will be restarted
+6m59s       Normal    NodeReady                        node/k3d-msoa-lab7-server-0                   Node k3d-msoa-lab7-server-0 status is now: NodeReady
+6m25s       Warning   Unhealthy                        pod/orders-deployment-cc9b89647-rrkpc         Readiness probe failed: Get "http://10.42.0.31:8084/": read tcp 10.42.0.1:51314->10.42.0.31:8084: read: connection reset by peer
+6m          Warning   Unhealthy                        pod/orders-deployment-cc9b89647-8kr5k         Readiness probe failed: Get "http://10.42.0.30:8084/": dial tcp 10.42.0.30:8084: connect: connection refused

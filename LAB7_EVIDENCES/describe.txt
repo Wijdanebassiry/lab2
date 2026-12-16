@@ -1,0 +1,18 @@
+E1216 12:29:06.251375     631 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:06.252238     631 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:06.254454     631 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:06.255115     631 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:06.257020     631 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+The connection to the server 0.0.0.0:39139 was refused - did you specify the right host or port?
+E1216 12:29:06.750032     643 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:06.751011     643 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:06.753419     643 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:06.754273     643 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:06.756462     643 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+The connection to the server 0.0.0.0:39139 was refused - did you specify the right host or port?
+E1216 12:29:10.234585     652 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:10.235451     652 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:10.237748     652 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:10.238691     652 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+E1216 12:29:10.241036     652 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:39139/api?timeout=32s\": dial tcp 0.0.0.0:39139: connect: connection refused"
+The connection to the server 0.0.0.0:39139 was refused - did you specify the right host or port?
