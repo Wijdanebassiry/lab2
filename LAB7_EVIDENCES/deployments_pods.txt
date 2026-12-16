@@ -1,0 +1,19 @@
+NAMESPACE     NAME                                      READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS               IMAGES                                    SELECTOR
+default       deployment.apps/orders-deployment         3/3     3            3           36h   orders                   noraidouaouzal/orders-service:2.1         app=orders
+default       deployment.apps/orders-nginx-deployment   1/1     1            1           15h   nginx                    nginx:1.27                                app=orders-nginx
+kube-system   deployment.apps/coredns                   1/1     1            1           37h   coredns                  rancher/mirrored-coredns-coredns:1.14.3   k8s-app=kube-dns
+kube-system   deployment.apps/local-path-provisioner    1/1     1            1           37h   local-path-provisioner   rancher/local-path-provisioner:v0.0.36    app=local-path-provisioner
+kube-system   deployment.apps/metrics-server            0/0     0            0           37h   metrics-server           rancher/mirrored-metrics-server:v0.8.1    k8s-app=metrics-server
+kube-system   deployment.apps/traefik                   1/1     1            1           37h   traefik                  rancher/mirrored-library-traefik:3.6.13   app.kubernetes.io/instance=traefik-kube-system,app.kubernetes.io/name=traefik
+
+NAMESPACE     NAME                                          READY   STATUS      RESTARTS         AGE   IP           NODE                     NOMINATED NODE   READINESS GATES
+default       pod/orders-deployment-cc9b89647-8kr5k         1/1     Running     5 (3m44s ago)    15h   10.42.0.30   k3d-msoa-lab7-server-0   <none>           <none>
+default       pod/orders-deployment-cc9b89647-d8vqd         1/1     Running     3 (12m ago)      14h   10.42.0.32   k3d-msoa-lab7-server-0   <none>           <none>
+default       pod/orders-deployment-cc9b89647-rrkpc         1/1     Running     7 (3m44s ago)    15h   10.42.0.31   k3d-msoa-lab7-server-0   <none>           <none>
+default       pod/orders-nginx-deployment-b46cf74fc-xdhjk   1/1     Running     1 (12m ago)      14h   10.42.0.33   k3d-msoa-lab7-server-0   <none>           <none>
+kube-system   pod/coredns-8db54c48d-jbffv                   1/1     Running     40 (4m21s ago)   37h   10.42.0.27   k3d-msoa-lab7-server-0   <none>           <none>
+kube-system   pod/helm-install-traefik-crd-6psl2            0/1     Completed   0                37h   <none>       k3d-msoa-lab7-server-0   <none>           <none>
+kube-system   pod/helm-install-traefik-sqln9                0/1     Completed   2                37h   <none>       k3d-msoa-lab7-server-0   <none>           <none>
+kube-system   pod/local-path-provisioner-5d9d9885bc-9t6c8   1/1     Running     3 (12m ago)      37h   10.42.0.26   k3d-msoa-lab7-server-0   <none>           <none>
+kube-system   pod/svclb-traefik-c8c1f12b-6wc6r              2/2     Running     4 (12m ago)      37h   10.42.0.28   k3d-msoa-lab7-server-0   <none>           <none>
+kube-system   pod/traefik-9bcdbbd9-jg97k                    1/1     Running     61 (68s ago)     37h   10.42.0.29   k3d-msoa-lab7-server-0   <none>           <none>

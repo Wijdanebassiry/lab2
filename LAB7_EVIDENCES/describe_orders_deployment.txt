@@ -1,0 +1,46 @@
+Name:                   orders-deployment
+Namespace:              default
+CreationTimestamp:      Mon, 14 Dec 2026 23:43:34 +0000
+Labels:                 app=orders
+Annotations:            deployment.kubernetes.io/revision: 3
+Selector:               app=orders
+Replicas:               3 desired | 3 updated | 3 total | 3 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  1 max unavailable, 0 max surge
+Pod Template:
+  Labels:  app=orders
+  Containers:
+   orders:
+    Image:      noraidouaouzal/orders-service:2.1
+    Port:       8084/TCP (http)
+    Host Port:  0/TCP (http)
+    Limits:
+      cpu:     500m
+      memory:  256Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+    Liveness:   http-get http://:http/ delay=0s timeout=5s period=20s #success=1 #failure=3
+    Readiness:  http-get http://:http/ delay=0s timeout=5s period=10s #success=1 #failure=3
+    Startup:    http-get http://:http/ delay=0s timeout=5s period=5s #success=1 #failure=120
+    Environment:
+      PORT:                 8084
+      AUTH_URL:             http://auth-service:8081
+      CATALOG_URL:          http://catalog-service:8082
+      INVENTORY_URL:        http://inventory-service:8083
+      INVENTORY_TRANSPORT:  grpc
+      INVENTORY_GRPC_URL:   inventory-service:50051
+      SHIPPING_URL:         http://shipping-service:8086
+    Mounts:                 <none>
+  Volumes:                  <none>
+  Node-Selectors:           <none>
+  Tolerations:              <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Progressing    True    NewReplicaSetAvailable
+  Available      True    MinimumReplicasAvailable
+OldReplicaSets:  orders-deployment-7d6bf767d7 (0/0 replicas created), orders-deployment-ff95fb67c (0/0 replicas created)
+NewReplicaSet:   orders-deployment-cc9b89647 (3/3 replicas created)
+Events:          <none>

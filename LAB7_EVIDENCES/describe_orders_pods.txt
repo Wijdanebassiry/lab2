@@ -1,0 +1,264 @@
+Name:             orders-deployment-cc9b89647-8kr5k
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             k3d-msoa-lab7-server-0/172.20.0.2
+Start Time:       Tue, 15 Dec 2026 21:17:31 +0000
+Labels:           app=orders
+                  pod-template-hash=cc9b89647
+Annotations:      <none>
+Status:           Running
+IP:               10.42.0.30
+IPs:
+  IP:           10.42.0.30
+Controlled By:  ReplicaSet/orders-deployment-cc9b89647
+Containers:
+  orders:
+    Container ID:   containerd://1d6bd1cc8926df24d909e8309ab9b5575e455a9d0a95dfa68997ad1a9bfd6e66
+    Image:          noraidouaouzal/orders-service:2.1
+    Image ID:       sha256:11d71ef4171a001d13cf17b0f4548e540483a2e55cf282831853fb2654669e6e
+    Port:           8084/TCP (http)
+    Host Port:      0/TCP (http)
+    State:          Running
+      Started:      Wed, 16 Dec 2026 12:38:44 +0000
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    137
+      Started:      Wed, 16 Dec 2026 12:31:29 +0000
+      Finished:     Wed, 16 Dec 2026 12:38:23 +0000
+    Ready:          True
+    Restart Count:  5
+    Limits:
+      cpu:     500m
+      memory:  256Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+    Liveness:   http-get http://:http/ delay=0s timeout=5s period=20s #success=1 #failure=3
+    Readiness:  http-get http://:http/ delay=0s timeout=5s period=10s #success=1 #failure=3
+    Startup:    http-get http://:http/ delay=0s timeout=5s period=5s #success=1 #failure=120
+    Environment:
+      PORT:                 8084
+      AUTH_URL:             http://auth-service:8081
+      CATALOG_URL:          http://catalog-service:8082
+      INVENTORY_URL:        http://inventory-service:8083
+      INVENTORY_TRANSPORT:  grpc
+      INVENTORY_GRPC_URL:   inventory-service:50051
+      SHIPPING_URL:         http://shipping-service:8086
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-nqnqb (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-nqnqb:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason          Age                   From             Message
+  ----     ------          ----                  ----             -------
+  Normal   Killing         12h (x3 over 14h)     kubelet          Container orders failed liveness probe, will be restarted
+  Normal   Pulled          12h (x4 over 15h)     kubelet          Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+  Warning  NodeNotReady    12h (x7 over 15h)     node-controller  Node is not ready
+  Normal   Created         12h (x4 over 15h)     kubelet          Container created
+  Normal   Started         12h (x4 over 15h)     kubelet          Container started
+  Warning  Unhealthy       12h (x23 over 15h)    kubelet          Liveness probe failed: Get "http://10.42.0.21:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Warning  Unhealthy       12h (x66 over 15h)    kubelet          Readiness probe failed: Get "http://10.42.0.21:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Normal   SandboxChanged  14m                   kubelet          Pod sandbox changed, it will be killed and re-created.
+  Warning  Unhealthy       7m7s (x5 over 10m)    kubelet          Readiness probe failed: Get "http://10.42.0.30:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Normal   Killing         7m1s                  kubelet          Container orders failed liveness probe, will be restarted
+  Warning  NodeNotReady    6m50s                 node-controller  Node is not ready
+  Normal   Pulled          5m57s (x2 over 14m)   kubelet          Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+  Normal   Created         5m55s (x2 over 13m)   kubelet          Container created
+  Normal   Started         5m52s (x2 over 13m)   kubelet          Container started
+  Warning  Unhealthy       5m51s (x4 over 6m8s)  kubelet          Readiness probe failed: Get "http://10.42.0.30:8084/": dial tcp 10.42.0.30:8084: connect: connection refused
+  Warning  Unhealthy       5m23s (x14 over 12m)  kubelet          Startup probe failed: Get "http://10.42.0.30:8084/": dial tcp 10.42.0.30:8084: connect: connection refused
+  Warning  Unhealthy       10s (x4 over 10m)     kubelet          Liveness probe failed: Get "http://10.42.0.30:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+
+
+Name:             orders-deployment-cc9b89647-d8vqd
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             k3d-msoa-lab7-server-0/172.20.0.2
+Start Time:       Tue, 15 Dec 2026 22:00:32 +0000
+Labels:           app=orders
+                  pod-template-hash=cc9b89647
+Annotations:      <none>
+Status:           Running
+IP:               10.42.0.32
+IPs:
+  IP:           10.42.0.32
+Controlled By:  ReplicaSet/orders-deployment-cc9b89647
+Containers:
+  orders:
+    Container ID:   containerd://ab1ce50cdef8ef1cb95884302fffa8eac8b64d4c8dcbe04797d4781e951208d9
+    Image:          noraidouaouzal/orders-service:2.1
+    Image ID:       sha256:11d71ef4171a001d13cf17b0f4548e540483a2e55cf282831853fb2654669e6e
+    Port:           8084/TCP (http)
+    Host Port:      0/TCP (http)
+    State:          Running
+      Started:      Wed, 16 Dec 2026 12:30:59 +0000
+    Last State:     Terminated
+      Reason:       Unknown
+      Exit Code:    255
+      Started:      Tue, 15 Dec 2026 23:44:31 +0000
+      Finished:     Wed, 16 Dec 2026 12:30:04 +0000
+    Ready:          True
+    Restart Count:  3
+    Limits:
+      cpu:     500m
+      memory:  256Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+    Liveness:   http-get http://:http/ delay=0s timeout=5s period=20s #success=1 #failure=3
+    Readiness:  http-get http://:http/ delay=0s timeout=5s period=10s #success=1 #failure=3
+    Startup:    http-get http://:http/ delay=0s timeout=5s period=5s #success=1 #failure=120
+    Environment:
+      PORT:                 8084
+      AUTH_URL:             http://auth-service:8081
+      CATALOG_URL:          http://catalog-service:8082
+      INVENTORY_URL:        http://inventory-service:8083
+      INVENTORY_TRANSPORT:  grpc
+      INVENTORY_GRPC_URL:   inventory-service:50051
+      SHIPPING_URL:         http://shipping-service:8086
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-6pjw7 (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-6pjw7:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason          Age                  From             Message
+  ----     ------          ----                 ----             -------
+  Warning  Unhealthy       13h (x13 over 14h)   kubelet          Liveness probe failed: Get "http://10.42.0.24:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Normal   Killing         13h (x2 over 14h)    kubelet          Container orders failed liveness probe, will be restarted
+  Normal   Pulled          13h (x3 over 14h)    kubelet          Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+  Normal   Created         13h (x3 over 14h)    kubelet          Container created
+  Warning  Unhealthy       13h (x16 over 14h)   kubelet          Readiness probe failed: Get "http://10.42.0.24:8084/": dial tcp 10.42.0.24:8084: connect: connection refused
+  Normal   Started         13h (x3 over 14h)    kubelet          Container started
+  Warning  Unhealthy       12h (x43 over 14h)   kubelet          Readiness probe failed: Get "http://10.42.0.24:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Normal   SandboxChanged  14m                  kubelet          Pod sandbox changed, it will be killed and re-created.
+  Normal   Pulled          14m                  kubelet          Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+  Normal   Created         13m                  kubelet          Container created
+  Normal   Started         13m                  kubelet          Container started
+  Warning  Unhealthy       12m (x18 over 13m)   kubelet          Startup probe failed: Get "http://10.42.0.32:8084/": dial tcp 10.42.0.32:8084: connect: connection refused
+  Warning  Unhealthy       7m13s (x6 over 10m)  kubelet          Readiness probe failed: Get "http://10.42.0.32:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Warning  NodeNotReady    7m                   node-controller  Node is not ready
+  Warning  Unhealthy       13s (x3 over 9m50s)  kubelet          Liveness probe failed: Get "http://10.42.0.32:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+
+
+Name:             orders-deployment-cc9b89647-rrkpc
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             k3d-msoa-lab7-server-0/172.20.0.2
+Start Time:       Tue, 15 Dec 2026 21:18:53 +0000
+Labels:           app=orders
+                  pod-template-hash=cc9b89647
+Annotations:      <none>
+Status:           Running
+IP:               10.42.0.31
+IPs:
+  IP:           10.42.0.31
+Controlled By:  ReplicaSet/orders-deployment-cc9b89647
+Containers:
+  orders:
+    Container ID:   containerd://cbe5392a9602fec88aa5fca95d07ca8f21da9e4dbb783b46d3cc15c728a1eeaa
+    Image:          noraidouaouzal/orders-service:2.1
+    Image ID:       sha256:11d71ef4171a001d13cf17b0f4548e540483a2e55cf282831853fb2654669e6e
+    Port:           8084/TCP (http)
+    Host Port:      0/TCP (http)
+    State:          Running
+      Started:      Wed, 16 Dec 2026 12:38:45 +0000
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    137
+      Started:      Wed, 16 Dec 2026 12:30:59 +0000
+      Finished:     Wed, 16 Dec 2026 12:38:23 +0000
+    Ready:          True
+    Restart Count:  7
+    Limits:
+      cpu:     500m
+      memory:  256Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+    Liveness:   http-get http://:http/ delay=0s timeout=5s period=20s #success=1 #failure=3
+    Readiness:  http-get http://:http/ delay=0s timeout=5s period=10s #success=1 #failure=3
+    Startup:    http-get http://:http/ delay=0s timeout=5s period=5s #success=1 #failure=120
+    Environment:
+      PORT:                 8084
+      AUTH_URL:             http://auth-service:8081
+      CATALOG_URL:          http://catalog-service:8082
+      INVENTORY_URL:        http://inventory-service:8083
+      INVENTORY_TRANSPORT:  grpc
+      INVENTORY_GRPC_URL:   inventory-service:50051
+      SHIPPING_URL:         http://shipping-service:8086
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-xfqtz (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-xfqtz:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason          Age                  From             Message
+  ----     ------          ----                 ----             -------
+  Normal   Killing         13h (x4 over 15h)    kubelet          Container orders failed liveness probe, will be restarted
+  Warning  Unhealthy       13h (x21 over 15h)   kubelet          Readiness probe failed: Get "http://10.42.0.22:8084/": dial tcp 10.42.0.22:8084: connect: connection refused
+  Normal   Pulled          13h (x6 over 15h)    kubelet          Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+  Normal   Created         12h (x6 over 15h)    kubelet          Container created
+  Normal   Started         12h (x6 over 15h)    kubelet          Container started
+  Warning  Unhealthy       12h (x20 over 15h)   kubelet          Liveness probe failed: Get "http://10.42.0.22:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Warning  Unhealthy       12h (x45 over 15h)   kubelet          Readiness probe failed: Get "http://10.42.0.22:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Normal   SandboxChanged  14m                  kubelet          Pod sandbox changed, it will be killed and re-created.
+  Warning  Unhealthy       13m                  kubelet          Startup probe failed: Get "http://10.42.0.31:8084/": dial tcp 10.42.0.31:8084: connect: connection refused (Client.Timeout exceeded while awaiting headers)
+  Warning  Unhealthy       12m (x18 over 13m)   kubelet          Startup probe failed: Get "http://10.42.0.31:8084/": dial tcp 10.42.0.31:8084: connect: connection refused
+  Warning  Unhealthy       9m42s (x3 over 10m)  kubelet          Liveness probe failed: Get "http://10.42.0.31:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Normal   Killing         7m2s                 kubelet          Container orders failed liveness probe, will be restarted
+  Warning  NodeNotReady    6m50s                node-controller  Node is not ready
+  Warning  Unhealthy       6m17s                kubelet          Readiness probe failed: Get "http://10.42.0.31:8084/": read tcp 10.42.0.1:51314->10.42.0.31:8084: read: connection reset by peer
+  Normal   Pulled          6m5s (x2 over 14m)   kubelet          Container image "noraidouaouzal/orders-service:2.1" already present on machine and can be accessed by the pod
+  Normal   Created         5m55s (x2 over 13m)  kubelet          Container created
+  Normal   Started         5m53s (x2 over 13m)  kubelet          Container started
+  Warning  Unhealthy       13s (x4 over 10m)    kubelet          Readiness probe failed: Get "http://10.42.0.31:8084/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)

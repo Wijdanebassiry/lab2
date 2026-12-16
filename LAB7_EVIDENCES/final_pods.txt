@@ -1,0 +1,5 @@
+NAME                                       READY   STATUS    RESTARTS      AGE     IP           NODE                     NOMINATED NODE   READINESS GATES
+orders-deployment-cc9b89647-8kr5k          1/1     Running   5 (26m ago)   15h     10.42.0.30   k3d-msoa-lab7-server-0   <none>           <none>
+orders-deployment-cc9b89647-d8vqd          1/1     Running   3 (35m ago)   15h     10.42.0.32   k3d-msoa-lab7-server-0   <none>           <none>
+orders-deployment-cc9b89647-rrkpc          1/1     Running   7 (26m ago)   15h     10.42.0.31   k3d-msoa-lab7-server-0   <none>           <none>
+orders-nginx-deployment-5c4c75b6c6-r2v92   1/1     Running   0             7m56s   10.42.0.34   k3d-msoa-lab7-server-0   <none>           <none>

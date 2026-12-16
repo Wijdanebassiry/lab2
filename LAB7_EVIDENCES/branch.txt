@@ -1,0 +1,8 @@
+  main
+  main-backup-with-manifests
+  orders-kubernetes
+* orders-kubernetes-pr
+  remotes/origin/main
+  remotes/origin/main-backup-with-manifests
+  remotes/origin/orders-kubernetes
+  remotes/origin/orders-kubernetes-pr
