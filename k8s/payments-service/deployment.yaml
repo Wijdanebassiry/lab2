@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-service            # même nom que dans compose.yaml
+  labels:
+    app: payments-service
+spec:
+  replicas: 3
+  strategy:                          # mise à jour progressive (utile pour la Partie IV)
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1                    # au plus 1 Pod en plus pendant la transition
+      maxUnavailable: 0              # jamais moins de 3 Pods disponibles
+  selector:
+    matchLabels:
+      app: payments-service          # doit être IDENTIQUE aux labels du Pod ci-dessous
+  template:
+    metadata:
+      labels:
+        app: payments-service
+    spec:
+      containers:
+        - name: payments
+          image: grandisoukaina/payments-service:1.0   # image publiée au Lab 6
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8085
+          env:                       # mêmes variables que dans deploy/compose.yaml
+            - name: ORDERS_URL
+              value: "http://orders-service:8084"
+            - name: RABBITMQ_URL
+              value: "amqp://guest:guest@rabbitmq:5672/"
+            - name: KAFKA_BOOTSTRAP
+              value: "kafka:9092"
+            # Pour un test sans Kafka dans le cluster, ajouter (et le signaler dans le rapport) :
+            # - name: KAFKA_ENABLED
+            #   value: "false"
+          volumeMounts:
+            - name: payments-data    # remplace le volume nommé de Compose
+              mountPath: /app/data   # dossier de la base SQLite
+          resources:
+            requests:                # réservé : sert au placement par le scheduler
+              cpu: "100m"
+              memory: "128Mi"
+            limits:                  # plafond : CPU bridé ; mémoire dépassée = Pod tué (OOMKilled)
+              cpu: "500m"
+              memory: "256Mi"
+          readinessProbe:            # pas de trafic tant que le Pod ne répond pas
+            httpGet:
+              path: /health
+              port: 8085
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:             # redémarre le conteneur s'il ne répond plus
+            httpGet:
+              path: /health
+              port: 8085
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: payments-data
+          emptyDir: {}               # propre à CHAQUE Pod : supprimé avec lui, non partagé entre réplicas
