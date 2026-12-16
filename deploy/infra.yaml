@@ -28,6 +28,7 @@ spec:
               command: ["mysqladmin", "ping", "-h", "localhost", "-proot"]
             initialDelaySeconds: 20
             periodSeconds: 10
+            timeoutSeconds: 5
           resources:
             requests:
               cpu: 100m
@@ -82,6 +83,7 @@ spec:
               command: ["rabbitmq-diagnostics", "-q", "ping"]
             initialDelaySeconds: 20
             periodSeconds: 10
+            timeoutSeconds: 10
           resources:
             requests:
               cpu: 100m
