@@ -80,6 +80,7 @@ class EventStore:
         rows = self._rows()
         created, cancelled = set(), set()
         completed, failed = {}, 0
+        refunded: dict[str, float] = {}
         shipments: dict[str, str] = {}
         for r in rows:                      # tries par date de l'evenement
             d, t = json.loads(r["data"]), r["event_type"]
@@ -91,6 +92,8 @@ class EventStore:
                 completed[str(d["paymentId"])] = float(d["amount"])
             elif t == "PaymentFailed":
                 failed += 1
+            elif t == "PaymentRefunded":
+                refunded[str(d["paymentId"])] = float(d["amount"])
             elif t == "ShipmentCreated":
                 shipments.setdefault(str(d["shipmentId"]), "PREPARING")
             elif t == "ShipmentStatusChanged":
@@ -98,11 +101,15 @@ class EventStore:
         by_status: dict[str, int] = {}
         for s in shipments.values():
             by_status[s] = by_status.get(s, 0) + 1
+        gross = round(sum(completed.values()), 2)
+        refunded_total = round(sum(refunded.values()), 2)
         return {
             "orders": {"created": len(created), "cancelled": len(cancelled),
                        "active": len(created - cancelled)},
-            "payments": {"completed": len(completed), "failed": failed},
-            "revenue": {"amount": round(sum(completed.values()), 2), "currency": "MAD"},
+            "payments": {"completed": len(completed), "failed": failed,
+                         "refunded": len(refunded)},
+            "revenue": {"amount": round(gross - refunded_total, 2), "gross": gross,
+                        "refunded": refunded_total, "currency": "MAD"},
             "shipments": {"total": len(shipments), "byStatus": by_status},
             "eventsProcessed": len(rows),
             "lastEventAt": rows[-1]["occurred_at"] if rows else None,

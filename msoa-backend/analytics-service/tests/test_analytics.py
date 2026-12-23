@@ -71,9 +71,20 @@ def test_summary_counts_orders_payments_revenue_and_shipments(c):
          {"orderId": "o1", "shipmentId": 7, "status": "SHIPPED", "previousStatus": "PREPARING"}, at="2026-11-23T10:05:00.000Z"))
     s = store.summary()
     assert s["orders"] == {"created": 2, "cancelled": 1, "active": 1}
-    assert s["payments"] == {"completed": 1, "failed": 1}
-    assert s["revenue"] == {"amount": 250.0, "currency": "MAD"}
+    assert s["payments"] == {"completed": 1, "failed": 1, "refunded": 0}
+    assert s["revenue"] == {"amount": 250.0, "gross": 250.0, "refunded": 0.0, "currency": "MAD"}
     assert s["shipments"] == {"total": 1, "byStatus": {"SHIPPED": 1}}
+
+
+def test_refunded_payment_reduces_revenue(c):
+    consumer, store = c
+    send(consumer, "payments.events", payment_completed("o1", "p1", 250.0, at="2026-11-23T10:03:00.000Z"))
+    send(consumer, "payments.events", env("PaymentRefunded", "payments",
+         {"orderId": "o1", "paymentId": "p1", "amount": 250.0, "reason": "order_cancelled"},
+         at="2026-11-23T10:04:00.000Z"))
+    s = store.summary()
+    assert s["payments"] == {"completed": 1, "failed": 0, "refunded": 1}
+    assert s["revenue"] == {"amount": 0.0, "gross": 250.0, "refunded": 250.0, "currency": "MAD"}
 
 
 def test_summary_is_independent_of_arrival_order(c):

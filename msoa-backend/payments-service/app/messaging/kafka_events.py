@@ -54,6 +54,14 @@ def payment_failed_envelope(order_id: str, method: str, reason: str) -> dict:
     })
 
 
+def payment_refunded_envelope(order_id: str, payment_id: str, amount: float,
+                              reason: str = "order_cancelled") -> dict:
+    return build_envelope("PaymentRefunded", {
+        "orderId": order_id, "paymentId": payment_id,
+        "amount": float(amount), "reason": reason or "order_cancelled",
+    })
+
+
 # ---------------------------------------------------------------------------
 # Producteur
 # ---------------------------------------------------------------------------
@@ -75,6 +83,9 @@ class KafkaEventPublisher:
 
     def publish_payment_failed(self, order_id, method, reason):
         self.publish(order_id, payment_failed_envelope(order_id, method, reason))
+
+    def publish_payment_refunded(self, order_id, payment_id, amount, reason="order_cancelled"):
+        self.publish(order_id, payment_refunded_envelope(order_id, payment_id, amount, reason))
 
     def publish(self, key: str, envelope: dict) -> None:
         """Planifie l'envoi et rend la main tout de suite. Ne leve jamais."""
