@@ -1,0 +1,4 @@
+NAME                   TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+kubernetes             ClusterIP   10.43.0.1      <none>        443/TCP    37h
+orders-nginx-service   ClusterIP   10.43.97.96    <none>        80/TCP     15h
+orders-service         ClusterIP   10.43.133.36   <none>        8084/TCP   36h

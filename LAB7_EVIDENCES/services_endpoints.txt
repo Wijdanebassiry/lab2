@@ -1,0 +1,15 @@
+NAMESPACE     NAME                           TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE   SELECTOR
+default       service/kubernetes             ClusterIP      10.43.0.1       <none>        443/TCP                      37h   <none>
+default       service/orders-nginx-service   ClusterIP      10.43.97.96     <none>        80/TCP                       14h   app=orders-nginx
+default       service/orders-service         ClusterIP      10.43.133.36    <none>        8084/TCP                     36h   app=orders
+kube-system   service/kube-dns               ClusterIP      10.43.0.10      <none>        53/UDP,53/TCP,9153/TCP       37h   k8s-app=kube-dns
+kube-system   service/metrics-server         ClusterIP      10.43.112.246   <none>        443/TCP                      37h   k8s-app=metrics-server
+kube-system   service/traefik                LoadBalancer   10.43.181.41    172.20.0.2    80:31775/TCP,443:30226/TCP   37h   app.kubernetes.io/instance=traefik-kube-system,app.kubernetes.io/name=traefik
+
+NAMESPACE     NAME                             ENDPOINTS                                         AGE
+default       endpoints/kubernetes             172.20.0.2:6443                                   37h
+default       endpoints/orders-nginx-service   10.42.0.33:80                                     14h
+default       endpoints/orders-service         10.42.0.30:8084,10.42.0.31:8084,10.42.0.32:8084   36h
+kube-system   endpoints/kube-dns               10.42.0.27:9153,10.42.0.27:53,10.42.0.27:53       37h
+kube-system   endpoints/metrics-server         <none>                                            37h
+kube-system   endpoints/traefik                10.42.0.29:8443,10.42.0.29:8000                   37h

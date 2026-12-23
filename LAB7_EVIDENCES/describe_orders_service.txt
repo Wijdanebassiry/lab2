@@ -1,0 +1,16 @@
+Name:                     orders-service
+Namespace:                default
+Labels:                   <none>
+Annotations:              <none>
+Selector:                 app=orders
+Type:                     ClusterIP
+IP Family Policy:         SingleStack
+IP Families:              IPv4
+IP:                       10.43.133.36
+IPs:                      10.43.133.36
+Port:                     http  8084/TCP
+TargetPort:               8084/TCP
+Endpoints:                10.42.0.31:8084,10.42.0.32:8084,10.42.0.30:8084
+Session Affinity:         None
+Internal Traffic Policy:  Cluster
+Events:                   <none>
