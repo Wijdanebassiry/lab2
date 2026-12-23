@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .database import Base, SessionLocal, engine
+from .database import Base, SessionLocal, engine, wait_for_db
 from .models import Stock
 from .routes import router
 
@@ -29,6 +29,7 @@ def seed() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    wait_for_db()
     Base.metadata.create_all(engine)
     seed()
     grpc_server = start_grpc()
