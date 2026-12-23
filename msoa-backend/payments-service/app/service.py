@@ -75,3 +75,32 @@ def process_payment(
     _emit(shipment_events, "publish_shipment_requested", order)
 
     return p
+
+def refund_order_payment(db, gateway, order_id: str, events=None):
+    """Compensation de la saga : rembourse le paiement d'une commande (idempotent)."""
+    p = (db.query(Payment)
+           .filter(Payment.order_id == order_id,
+                   Payment.status.in_(["SUCCESS", "REFUNDED"]))
+           .order_by(Payment.created_at.desc())
+           .with_for_update()
+           .first())
+
+    if p is None:
+        raise HTTPException(404, "No payment to refund.")
+    if p.status == "REFUNDED":
+        return p
+
+    try:
+        result = gateway.refund(p.gateway_ref, p.amount)
+    except GatewayTimeout:
+        db.rollback()
+        raise HTTPException(503, "Payment provider unavailable.")
+
+    if result.outcome != "approved":
+        db.rollback()
+        raise HTTPException(502, "Refund rejected by provider.")
+
+    p.status, p.failure_reason = "REFUNDED", "order_cancelled"
+    db.commit()
+    _emit(events, "publish_payment_refunded", order_id, p.id, p.amount, "order_cancelled")
+    return p

@@ -1,3 +1,5 @@
+import hmac
+import os
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 from .database import get_db
@@ -39,3 +41,12 @@ def create(data: PaymentRequest, db: Session = Depends(get_db), authorization: s
         data.method.value, authorization,
         events, shipment_events
     )
+
+@router.post("/order/{order_id}/refund", response_model=PaymentResponse)
+def refund(order_id: str, db: Session = Depends(get_db),
+           x_internal_token: str | None = Header(None)):
+    expected = os.getenv("INTERNAL_TOKEN")
+    if not expected or not x_internal_token or not hmac.compare_digest(
+            x_internal_token.encode(), expected.encode()):
+        raise HTTPException(403, "Internal endpoint.")
+    return service.refund_order_payment(db, gateway, order_id, events)
