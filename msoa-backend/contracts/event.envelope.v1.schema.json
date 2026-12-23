@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "eventId":    { "type": "string", "description": "UUID unique. Sert à l'idempotence côté consommateur." },
-    "eventType":  { "enum": ["OrderCreated", "OrderCancelled", "PaymentCompleted", "PaymentFailed", "ShipmentCreated", "ShipmentStatusChanged"] },
+    "eventType":  { "enum": ["OrderCreated", "OrderCancelled", "PaymentCompleted", "PaymentFailed", "PaymentRefunded", "ShipmentCreated", "ShipmentStatusChanged"] },
     "version":    { "const": 1 },
     "occurredAt": { "type": "string", "format": "date-time" },
     "source":     { "enum": ["orders", "payments", "shipping"] },
@@ -36,6 +36,11 @@
       "then": { "properties": { "source": { "const": "payments" }, "data": {
         "type": "object", "required": ["orderId", "method", "reason"],
         "properties": { "orderId": { "type": "string" }, "method": { "type": "string" }, "reason": { "type": "string" } } } } } },
+    { "if": { "properties": { "eventType": { "const": "PaymentRefunded" } } },
+      "then": { "properties": { "source": { "const": "payments" }, "data": {
+        "type": "object", "required": ["orderId", "paymentId", "amount", "reason"],
+        "properties": { "orderId": { "type": "string" }, "paymentId": { "type": "string" },
+                        "amount": { "type": "number" }, "reason": { "type": "string" } } } } } },
     { "if": { "properties": { "eventType": { "const": "ShipmentCreated" } } },
       "then": { "properties": { "source": { "const": "shipping" }, "data": {
         "type": "object", "required": ["orderId", "shipmentId", "trackingNumber"],

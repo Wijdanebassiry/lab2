@@ -9,12 +9,15 @@ from .routes import router
 from .messaging import kafka_events
 from contextlib import asynccontextmanager
 from .messaging import kafka_events, rabbit
+from .messaging.kafka_consumer import consumer as saga_consumer
 
 Base.metadata.create_all(bind=engine)
 
 @asynccontextmanager
 async def lifespan(app):
+    saga_consumer.start()          # Lab 8 Q11 : ecoute orders.events (OrderCancelled)
     yield
+    await saga_consumer.stop()
     kafka_events.publisher.close()
     rabbit.publisher.close()
      # vide et ferme proprement le producteur Kafka
