@@ -1,0 +1,54 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shipping-deployment
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: shipping-service
+  template:
+    metadata:
+      labels:
+        app: shipping-service
+    spec:
+      containers:
+        - name: shipping-container
+          image: hajbentyuiop/shipping-service:2.0-postgres
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8086
+          readinessProbe:
+            tcpSocket:
+              port: 8086
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          env:
+            - name: DB_URL
+              value: "jdbc:postgresql://postgres:5432/shipping_db"
+            - name: DB_USERNAME
+              value: "shipping_user"
+            - name: DB_PASSWORD
+              value: "shipping_pass"
+            - name: ORDERS_URL
+              value: "http://orders-service:8084"
+            - name: AUTH_URL
+              value: "http://auth-service:8081"
+            - name: SPRING_RABBITMQ_HOST
+              value: "rabbitmq"
+            - name: SPRING_RABBITMQ_PORT
+              value: "5672"
+            - name: SPRING_RABBITMQ_USERNAME
+              value: "guest"
+            - name: SPRING_RABBITMQ_PASSWORD
+              value: "guest"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
