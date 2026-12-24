@@ -736,7 +736,7 @@ Règles : Payments publie un message **persistant** après un paiement `SUCCESS`
 | Élément | Valeur |
 |---|---|
 | Serveur | `localhost:9092` |
-| Topics | `orders.events`, `payments.events`, `shipments.events` (3 partitions, rétention illimitée) |
+| Topics : `orders.events`, `payments.events`, `shipments.events`, `auth.events` (3 partitions, rétention illimitée) |
 | Clé de message | `orderId` (ordre garanti pour une même commande) |
 | Groupe du consommateur | `analytics` (lecture depuis le début : `earliest`) |
 
@@ -750,6 +750,7 @@ Enveloppe commune (schéma `contracts/event.envelope.v1.schema.json`) : `{ event
 | `payments.events` | `PaymentFailed` | `payments` | `orderId`, `method`, `reason` |
 | `shipments.events` | `ShipmentCreated` | `shipping` | `orderId`, `shipmentId`, `trackingNumber` |
 | `shipments.events` | `ShipmentStatusChanged` | `shipping` | `orderId`, `shipmentId`, `status`, `previousStatus` |
+| `auth.events` | `UserRegistered` | `auth` | `userId`, `email`, `name`, `role` |
 
 Règles : un événement est publié **après** l'enregistrement en base ; une panne de Kafka ne fait jamais échouer l'opération métier.
 
