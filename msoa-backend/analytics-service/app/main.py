@@ -28,6 +28,7 @@ app.add_middleware(
 )
 
 
+@app.get("/api/dashboard")
 @app.get("/api/analytics/summary")
 def summary():
     return store.summary()
