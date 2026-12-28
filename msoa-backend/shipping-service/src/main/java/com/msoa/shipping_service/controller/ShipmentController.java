@@ -62,6 +62,15 @@ public class ShipmentController {
                 .body(response);
     }
 
+    // PATCH /api/shipments/order/{orderId}/cancel
+    @PatchMapping("/order/{orderId}/cancel")
+    public ResponseEntity<ShipmentResponse> cancelShipment(
+            @PathVariable String orderId
+    ) {
+        return ResponseEntity.ok(
+                shipmentService.cancelShipmentByOrderId(orderId)
+        );
+    }
     // PATCH /api/shipments/{id}/status
     @PatchMapping("/{id}/status")
     public ResponseEntity<ShipmentResponse> updateShipmentStatus(
@@ -81,3 +90,4 @@ public class ShipmentController {
         );
     }
 }
+
