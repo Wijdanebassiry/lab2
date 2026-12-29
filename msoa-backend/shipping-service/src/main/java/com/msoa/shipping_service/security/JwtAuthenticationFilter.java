@@ -1,7 +1,6 @@
 
 package com.msoa.shipping_service.security;
 
-import com.msoa.shipping_service.client.AuthClient;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,7 +8,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 
@@ -20,10 +18,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public static final String AUTHORIZATION_ATTRIBUTE =
             "shipping.authorization";
 
-    private final AuthClient authClient;
+    public static final String USER_ATTRIBUTE = "shipping.user";
 
-    public JwtAuthenticationFilter(AuthClient authClient) {
-        this.authClient = authClient;
+    private final JwtVerifier jwtVerifier;
+
+    public JwtAuthenticationFilter(JwtVerifier jwtVerifier) {
+        this.jwtVerifier = jwtVerifier;
     }
 
     @Override
@@ -55,16 +55,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authorization.substring(7).trim();
 
         try {
-            // Vérifier le token auprès du service Auth
-            authClient.verifyToken(token);
+            // Vérification locale RS256 : aucun appel au service Auth
+            request.setAttribute(USER_ATTRIBUTE, jwtVerifier.verify(token));
 
-        } catch (ResponseStatusException e) {
-
-            sendError(
-                    response,
-                    HttpStatus.valueOf(e.getStatusCode().value()),
-                    e.getReason()
-            );
+        } catch (InvalidTokenException e) {
+            sendError(response, HttpStatus.UNAUTHORIZED, e.getMessage());
             return;
         }
 

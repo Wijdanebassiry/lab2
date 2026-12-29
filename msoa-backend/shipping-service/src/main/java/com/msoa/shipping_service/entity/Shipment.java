@@ -25,6 +25,9 @@ public class Shipment {
     @Column(nullable = false, unique = true)
     private String trackingNumber;
 
+    // Propriétaire de la commande ; null pour les lignes créées avant le Lab 9
+    private String userId;
+
     @Column(nullable = false)
     private String name;
 

@@ -23,6 +23,7 @@ import {
 
 import { IconButton, Tooltip } from "@mui/material";
 import { shippingService } from "../services/shippingService";
+import { useAuth } from "../context/AuthContext";
 
 const steps = [
     "Preparing",
@@ -43,6 +44,9 @@ export default function ShipmentTracker({ orderId }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [updating, setUpdating] = useState(false);
+    const { user } = useAuth();
+    // Display rule only: the Shipping service enforces the role (403)
+    const isAdmin = user?.role === "ADMIN";
 
     const nextStatus = {
         PREPARING: "SHIPPED",
@@ -209,7 +213,7 @@ export default function ShipmentTracker({ orderId }) {
                 </Stepper>
             )}
 
-            {nextStatus[shipment.status] && (
+            {isAdmin && nextStatus[shipment.status] && (
                 <Button
                     variant="outlined"
                     size="small"

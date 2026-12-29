@@ -40,6 +40,14 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // Log out as soon as any service rejects the token
+  useEffect(() => {
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener("msoa:unauthorized", onUnauthorized);
+    return () =>
+      window.removeEventListener("msoa:unauthorized", onUnauthorized);
+  }, []);
+
   const login = async (email, password) => {
     const session = await authService.login(email, password);
     setUser(session.user);
