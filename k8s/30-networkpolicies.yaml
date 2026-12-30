@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: inventory-db-ingress
+spec:
+  podSelector:
+    matchLabels: { app: inventory-db }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: inventory-service } }
+      ports:
+        - { protocol: TCP, port: 5432 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: inventory-service-ingress
+spec:
+  podSelector:
+    matchLabels: { app: inventory-service }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: orders } }
+        - podSelector: { matchLabels: { app: nginx-lb } }
+        - podSelector: { matchLabels: { app: inventory-load } }
+      ports:
+        - { protocol: TCP, port: 8083 }
+        - { protocol: TCP, port: 50051 }
