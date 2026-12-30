@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: payments
-          image: grandisoukaina/payments-service:3.0
+          image: grandisoukaina/payments-service:4.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8085
@@ -35,11 +35,21 @@ spec:
               value: kafka:9092
             # Lab 9 (Problème 2) : clé publique RS256 d'Auth montée depuis le ConfigMap
             - name: AUTH_PUBLIC_KEY_PATH
-              value: /etc/auth/public.pem
+              value: /etc/auth/jwt-public.pem
             - name: AUTH_ISSUER
               value: msoa-auth
             - name: AUTH_AUDIENCE
               value: msoa-api
+            # Lab 9 : client OAuth de Payments pour passer les commandes a PAID
+            - name: AUTH_URL
+              value: http://auth-service:8081
+            - name: OAUTH_PAYMENTS_CLIENT_ID
+              value: payments-service
+            - name: OAUTH_PAYMENTS_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: auth-oauth-secrets
+                  key: payments-client-secret
           resources:
             requests:
               cpu: 200m
@@ -70,4 +80,7 @@ spec:
           emptyDir: {}
         - name: auth-public-key
           configMap:
-            name: auth-public-key
+            name: jwt-public-key
+            items:
+              - key: jwt-public.pem    # cle du ConfigMap cree par Auth
+                path: public.pem       # fichier attendu par AUTH_PUBLIC_KEY_PATH

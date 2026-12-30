@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "eventId":    { "type": "string", "description": "UUID unique. Sert à l'idempotence côté consommateur." },
-    "eventType":  { "enum": ["OrderCreated", "OrderCancelled", "PaymentCompleted", "PaymentFailed", "ShipmentCreated", "ShipmentStatusChanged", "UserRegistered", "StockChanged"] },    "version":    { "const": 1 },
+    "eventType":  { "enum": ["OrderCreated", "OrderCancelled", "PaymentCompleted", "PaymentFailed", "PaymentRefunded" ,"ShipmentCreated", "ShipmentStatusChanged", "UserRegistered", "StockChanged"] },    "version":    { "const": 1 },
     "occurredAt": { "type": "string", "format": "date-time" },
     "source":     { "enum": ["orders", "payments", "shipping", "auth", "inventory"] },
     "data":       { "type": "object" }
