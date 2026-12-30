@@ -1,7 +1,7 @@
 from .grpc_server import start_grpc
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -55,6 +55,12 @@ async def validation_handler(request, exc):
         status_code=422,
         content={"message": "Invalid request body.", "detail": f"{loc}: {first['msg']}"},
     )
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request, exc):
+    return JSONResponse(status_code=exc.status_code,
+                        content={"message": exc.detail, "detail": exc.detail})
 
 
 app.include_router(router)

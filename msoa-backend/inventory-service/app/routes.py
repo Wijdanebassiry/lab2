@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from . import service
 from .database import get_db
 from .models import Stock
-from .schemas import ItemsRequest
+from .schemas import ItemsRequest, StockUpdate
+from .security import require
 
 router = APIRouter(prefix="/api/inventory", tags=["inventory"])
 
@@ -19,7 +20,7 @@ def fmt(s: Stock) -> dict:
     return {"productId": s.product_id, "stock": s.quantity}   # ← "quantity" devient "stock"
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(require("ADMIN", scope="inventory:read"))])
 def list_stock(db: Session = Depends(get_db)):
     return [fmt(s) for s in db.scalars(select(Stock).order_by(Stock.product_id))]
 
@@ -38,7 +39,7 @@ def check(body: ItemsRequest, db: Session = Depends(get_db)):
     return {"available": len(unavailable) == 0, "unavailable": unavailable}
 
 
-@router.post("/reserve")
+@router.post("/reserve", dependencies=[Depends(require("ADMIN", scope="inventory:reserve"))])
 def reserve(body: ItemsRequest, db: Session = Depends(get_db)):
     unavailable = service.reserve(db, service.merge_items(body.items))
     if unavailable:
@@ -51,7 +52,12 @@ def reserve(body: ItemsRequest, db: Session = Depends(get_db)):
     return {"success": True}                                   # ← était {"reserved": True}
 
 
-@router.post("/release")
+@router.post("/release", dependencies=[Depends(require("ADMIN", scope="inventory:reserve"))])
 def release(body: ItemsRequest, db: Session = Depends(get_db)):
     service.release(db, service.merge_items(body.items))
     return {"success": True}                                   # ← était {"released": True}
+
+@router.put("/{product_id}", dependencies=[Depends(require("ADMIN", scope="inventory:write"))])
+def set_stock(product_id: str, body: StockUpdate, db: Session = Depends(get_db)):
+    """Fixe la quantite (idempotent) : utilise par le systeme d'inventaire partenaire."""
+    return fmt(service.set_stock(db, product_id, body.stock))
