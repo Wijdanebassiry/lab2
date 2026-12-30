@@ -3,6 +3,11 @@
 # Usage (Git Bash) : bash gen-certs.sh
 set -euo pipefail
 
+# Git Bash (Windows) convertit "/CN=..." en chemin Windows et casse openssl.
+# Ces deux variables desactivent cette conversion.
+export MSYS_NO_PATHCONV=1
+export MSYS2_ARG_CONV_EXCL='*'
+
 DIR="$(cd "$(dirname "$0")" && pwd)"
 CERTS="$DIR/certs"
 rm -rf "$CERTS"
