@@ -25,46 +25,132 @@ app.use(express.json());
 
 // ---------- Authentication ----------
 
-async function authenticate(req, res, next) {
+function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return res.status(401).json({
-      message: "Authentication token is required.",
-      error: "Authentication token is required."
+      message: "Authentication token is required."
     });
   }
 
   try {
-    const response = await fetch(`${AUTH_URL}/api/auth/me`, {
-      method: "GET",
-      headers: {
-        Authorization: authHeader
-      }
-    });
+    const fs = require("node:fs");
+    const path = require("node:path");
 
-    const user = await response.json();
+    const parts = authHeader.slice(7).split(".");
+    if (parts.length !== 3 || parts.some(part => !part)) {
+      throw new Error("Malformed JWT.");
+    }
 
-    if (!response.ok || !user.id) {
-      return res.status(401).json({
-        message: user.message || "Invalid or expired token.",
-        error: user.error || "Invalid or expired token."
+    const [encodedHeader, encodedPayload, encodedSignature] = parts;
+    const header = JSON.parse(Buffer.from(encodedHeader, "base64url").toString("utf8"));
+    const payload = JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf8"));
+
+    if (header.alg !== "RS256") {
+      throw new Error("Unsupported algorithm.");
+    }
+
+    let publicKey = process.env.JWT_PUBLIC_KEY;
+    const keyFile = process.env.JWT_PUBLIC_KEY_FILE ||
+      path.join(__dirname, "jwt-public.pem");
+
+    if (!publicKey && fs.existsSync(keyFile)) {
+      publicKey = fs.readFileSync(keyFile, "utf8");
+    }
+
+    if (!publicKey) {
+      return res.status(503).json({
+        message: "JWT public key is not configured."
       });
     }
 
-    req.user = user;
-    next();
+    const validSignature = crypto.verify(
+      "RSA-SHA256",
+      Buffer.from(encodedHeader + "." + encodedPayload),
+      publicKey,
+      Buffer.from(encodedSignature, "base64url")
+    );
 
+    if (!validSignature) {
+      throw new Error("Invalid signature.");
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const tolerance = 30;
+
+    if (
+      payload.iss !== "msoa-auth" ||
+      payload.aud !== "msoa-api" ||
+      typeof payload.sub !== "string" ||
+      !payload.sub ||
+      !Number.isFinite(payload.iat) ||
+      !Number.isFinite(payload.exp) ||
+      payload.iat > now + tolerance ||
+      payload.exp <= now - tolerance ||
+      payload.exp <= payload.iat ||
+      payload.token_type !== "access"
+    ) {
+      throw new Error("Invalid JWT claims.");
+    }
+
+    if (
+      payload.sub === "payments-service" ||
+      payload.client_id === "payments-service"
+    ) {
+      const scopes = Array.isArray(payload.scope)
+        ? payload.scope
+        : typeof payload.scope === "string"
+          ? payload.scope.split(/\s+/).filter(Boolean)
+          : [];
+
+      if (
+        payload.sub !== "payments-service" ||
+        payload.client_id !== "payments-service" ||
+        !scopes.includes("orders:pay")
+      ) {
+        throw new Error("Invalid payments-service scope.");
+      }
+
+      req.user = {
+        id: "payments-service",
+        client_id: "payments-service",
+        scope: scopes,
+        type: "service"
+      };
+      return next();
+    }
+
+    if (
+      payload.user_id !== payload.sub ||
+      !["CUSTOMER", "ADMIN"].includes(payload.role)
+    ) {
+      throw new Error("Invalid user claims.");
+    }
+
+    req.user = {
+      id: payload.sub,
+      user_id: payload.user_id,
+      role: payload.role,
+      type: "user"
+    };
+
+    return next();
   } catch (error) {
-    console.error("Auth service error:", error.message);
-
-    return res.status(503).json({
-      message: "Authentication service unavailable.",
-      error: "Authentication service unavailable."
+    return res.status(401).json({
+      message: "Invalid or expired token."
     });
   }
 }
 
+function requireUserPrincipal(req, res, next) {
+  if (req.user?.type !== "user") {
+    return res.status(403).json({
+      message: "A user token is required for this operation."
+    });
+  }
+  return next();
+}
 // ---------- Helpers ----------
 
 async function apiCall(url, options = {}) {
@@ -175,7 +261,7 @@ app.get("/", (req, res) => {
 
 // ---------- GET all orders ----------
 
-app.get("/api/orders", authenticate, (req, res) => {
+app.get("/api/orders", authenticate, requireUserPrincipal, (req, res) => {
   try {
     let orders;
 
@@ -207,7 +293,7 @@ app.get("/api/orders", authenticate, (req, res) => {
 
 // ---------- GET order by ID ----------
 
-app.get("/api/orders/:id", authenticate, (req, res) => {
+app.get("/api/orders/:id", authenticate, requireUserPrincipal, (req, res) => {
   try {
     const order = db.prepare(`
       SELECT *
@@ -243,7 +329,7 @@ app.get("/api/orders/:id", authenticate, (req, res) => {
 
 // ---------- POST create order ----------
 
-app.post("/api/orders", authenticate, async (req, res) => {
+app.post("/api/orders", authenticate, requireUserPrincipal, async (req, res) => {
   let stockReserved = false;
   let normalizedItems = [];
 
@@ -426,10 +512,29 @@ app.patch("/api/orders/:id/status", authenticate, (req, res) => {
       });
     }
 
-    if (String(order.user_id) !== String(req.user.id)) {
-      return res.status(403).json({
-        message: "You are not allowed to update this order."
-      });
+    if (status === "PAID") {
+      const isPaymentsService =
+        req.user.type === "service" &&
+        req.user.client_id === "payments-service" &&
+        req.user.scope.includes("orders:pay");
+
+      if (!isPaymentsService) {
+        return res.status(403).json({
+          message: "Only payments-service with orders:pay can mark an order as PAID."
+        });
+      }
+    } else {
+      if (req.user.type !== "user") {
+        return res.status(403).json({
+          message: "A user token is required for this transition."
+        });
+      }
+
+      if (String(order.user_id) !== String(req.user.id)) {
+        return res.status(403).json({
+          message: "You are not allowed to update this order."
+        });
+      }
     }
 
     const transitions = {
@@ -471,7 +576,7 @@ app.patch("/api/orders/:id/status", authenticate, (req, res) => {
 
 // ---------- POST cancel order ----------
 
-app.post("/api/orders/:id/cancel", authenticate, async (req, res) => {
+app.post("/api/orders/:id/cancel", authenticate, requireUserPrincipal, async (req, res) => {
   let stockReleased = false;
   let items = [];
   let originalStatus = null;
@@ -496,7 +601,6 @@ app.post("/api/orders/:id/cancel", authenticate, async (req, res) => {
         message: "You are not allowed to cancel this order."
       });
     }
-
     if (!["PENDING_PAYMENT", "PAID"].includes(order.status)) {
       return res.status(400).json({
         message: "This order cannot be cancelled."
