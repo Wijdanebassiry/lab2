@@ -54,10 +54,36 @@ services:
     volumes:
       - catalog_data:/app/data
 
-  inventory-service:
-    image: wijdanebassiry/inventory-service:1.0
+  inventory-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: inventory
+      POSTGRES_DB: inventory
+    ports:
+      - "127.0.0.1:5433:5432"
     volumes:
-      - inventory_data:/app/data
+      - inventory_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "inventory"]
+      interval: 10s
+      retries: 10
+
+  inventory-service:
+    image: wijdanebassiry/inventory-service:3.0
+    environment:
+      DATABASE_URL: postgresql+psycopg2://inventory:inventory@inventory-db:5432/inventory
+      KAFKA_BOOTSTRAP: kafka:9092
+      JWT_PUBLIC_KEY_FILE: /etc/auth/public.pem
+      INVENTORY_OAUTH_SIGNING_SECRET: ${INVENTORY_OAUTH_SIGNING_SECRET:-}
+      OAUTH_INVENTORY_SECRET: ${OAUTH_INVENTORY_SECRET:-}
+    volumes:
+      - ../k8s/payments-service/public-auth.pem:/etc/auth/public.pem:ro
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
 
   orders-service:
     image: noraidouaouzal/orders-service:2.1
@@ -119,6 +145,6 @@ volumes:
   mysql_data:
   auth_data:
   catalog_data:
-  inventory_data:
+  inventory_pg_data:
   orders_data:
   payments_data:

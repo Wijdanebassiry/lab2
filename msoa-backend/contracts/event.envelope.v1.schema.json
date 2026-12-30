@@ -7,12 +7,17 @@
   "additionalProperties": false,
   "properties": {
     "eventId":    { "type": "string", "description": "UUID unique. Sert à l'idempotence côté consommateur." },
-    "eventType":  { "enum": ["OrderCreated", "OrderCancelled", "PaymentCompleted", "PaymentFailed", "ShipmentCreated", "ShipmentStatusChanged", "UserRegistered"] },    "version":    { "const": 1 },
+    "eventType":  { "enum": ["OrderCreated", "OrderCancelled", "PaymentCompleted", "PaymentFailed", "ShipmentCreated", "ShipmentStatusChanged", "UserRegistered", "StockChanged"] },    "version":    { "const": 1 },
     "occurredAt": { "type": "string", "format": "date-time" },
-    "source":     { "enum": ["orders", "payments", "shipping", "auth"] },
+    "source":     { "enum": ["orders", "payments", "shipping", "auth", "inventory"] },
     "data":       { "type": "object" }
   },
   "allOf": [
+    { "if": { "properties": { "eventType": { "const": "StockChanged" } } },
+      "then": { "properties": { "source": { "const": "inventory" }, "data": {
+        "type": "object", "required": ["productId", "stock", "reason"],
+        "properties": { "productId": { "type": "string" }, "stock": { "type": "integer" },
+                        "reason": { "enum": ["reserved", "released", "snapshot", "updated"] } } } } } },
     { "if": { "properties": { "eventType": { "const": "OrderCreated" } } },
       "then": { "properties": { "source": { "const": "orders" }, "data": {
         "type": "object", "required": ["orderId", "userId", "total", "currency", "items"],

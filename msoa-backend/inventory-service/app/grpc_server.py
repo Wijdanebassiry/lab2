@@ -46,8 +46,32 @@ def _unavailable(details: list[dict]):
     ]
 
 
+# Lab 9, Probleme 3 : avec mTLS, seul le certificat d'Orders peut appeler le service.
+ALLOWED_CN = os.getenv("GRPC_ALLOWED_CN", "orders-service")
+
+
+def _check_client(context) -> None:
+    auth = context.auth_context()
+    if auth.get("transport_security_type") != [b"ssl"]:
+        return  # canal non chiffre (mTLS non configure)
+    if ALLOWED_CN.encode() not in auth.get("x509_common_name", []):
+        context.abort(grpc.StatusCode.PERMISSION_DENIED, "client certificate not allowed")
+
+
+def tls_credentials():
+    """Variables GRPC_TLS_CERT, GRPC_TLS_KEY, GRPC_TLS_CA : les trois ou aucune."""
+    paths = [os.getenv(n) for n in ("GRPC_TLS_CERT", "GRPC_TLS_KEY", "GRPC_TLS_CA")]
+    if not any(paths):
+        return None
+    if not all(paths):
+        raise RuntimeError("GRPC_TLS_CERT, GRPC_TLS_KEY and GRPC_TLS_CA must be set together")
+    cert, key, ca = (open(p, "rb").read() for p in paths)
+    return grpc.ssl_server_credentials([(key, cert)], root_certificates=ca, require_client_auth=True)
+
+
 class InventoryServicer(inventory_pb2_grpc.InventoryServicer):
     def CheckAvailability(self, request, context):
+        _check_client(context)
         merged = _merged_items(request, context)
         with SessionLocal() as db:
             unavailable = service.find_unavailable(db, merged)
@@ -57,6 +81,7 @@ class InventoryServicer(inventory_pb2_grpc.InventoryServicer):
         )
 
     def Reserve(self, request, context):
+        _check_client(context)
         merged = _merged_items(request, context)
         with SessionLocal() as db:
             # all or nothing: service.reserve rolls back if one product is short
@@ -67,6 +92,7 @@ class InventoryServicer(inventory_pb2_grpc.InventoryServicer):
         )
 
     def Release(self, request, context):
+        _check_client(context)
         merged = _merged_items(request, context)
         with SessionLocal() as db:
             service.release(db, merged)
@@ -77,7 +103,11 @@ def build_server(port: int) -> tuple[grpc.Server, int]:
     """Create the server (not started). Returns it with the port really bound."""
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     inventory_pb2_grpc.add_InventoryServicer_to_server(InventoryServicer(), server)
-    bound_port = server.add_insecure_port(f"[::]:{port}")
+    credentials = tls_credentials()
+    if credentials:
+        bound_port = server.add_secure_port(f"[::]:{port}", credentials)
+    else:
+        bound_port = server.add_insecure_port(f"[::]:{port}")
     return server, bound_port
 
 

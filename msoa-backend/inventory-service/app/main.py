@@ -1,14 +1,17 @@
 from .grpc_server import start_grpc
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .database import Base, SessionLocal, engine, wait_for_db
 from .models import Stock
+from .oauth import router as oauth_router
 from .routes import router
+from .saga import start_saga
+from .service import publish_snapshot
 
 SEED = [
     {"product_id": "1", "quantity": 12},  # Lenovo ThinkPad E14
@@ -32,8 +35,12 @@ async def lifespan(app: FastAPI):
     wait_for_db()
     Base.metadata.create_all(engine)
     seed()
+    with SessionLocal() as db:
+        publish_snapshot(db)
+    saga_stop = start_saga()
     grpc_server = start_grpc()
     yield
+    saga_stop.set()
     grpc_server.stop(grace=2)
 
 
@@ -57,7 +64,14 @@ async def validation_handler(request, exc):
     )
 
 
+@app.exception_handler(HTTPException)
+async def http_error(request, exc):
+    return JSONResponse(status_code=exc.status_code,
+                        content={"message": exc.detail, "detail": exc.detail})
+
+
 app.include_router(router)
+app.include_router(oauth_router)
 
 
 @app.get("/health")

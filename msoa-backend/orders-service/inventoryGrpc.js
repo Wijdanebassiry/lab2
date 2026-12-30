@@ -29,12 +29,26 @@ function getDeadlineMs() {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_DEADLINE_MS;
 }
 
+// Lab 9 (mTLS) : actif seulement si les trois variables sont definies.
+function getCredentials() {
+  const { INVENTORY_TLS_CA, INVENTORY_TLS_CERT, INVENTORY_TLS_KEY } = process.env;
+  if (!INVENTORY_TLS_CA || !INVENTORY_TLS_CERT || !INVENTORY_TLS_KEY) {
+    return grpc.credentials.createInsecure();
+  }
+  const fs = require("fs");
+  return grpc.credentials.createSsl(
+    fs.readFileSync(INVENTORY_TLS_CA),
+    fs.readFileSync(INVENTORY_TLS_KEY),
+    fs.readFileSync(INVENTORY_TLS_CERT)
+  );
+}
+
 function getClient() {
   const target = getGrpcUrl();
   if (!cachedClient || cachedTarget !== target) {
     cachedClient = new InventoryService(
       target,
-      grpc.credentials.createInsecure()
+      getCredentials()
     );
     cachedTarget = target;
   }

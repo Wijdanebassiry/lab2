@@ -7,9 +7,28 @@ from app.database import Base, get_db
 from app.main import app
 from app.models import Stock
 
+import time
+
+import jwt
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+
+KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+def admin_headers(tmp_path, monkeypatch):
+    public = tmp_path / "public.pem"
+    public.write_bytes(KEY.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
+    monkeypatch.setenv("JWT_PUBLIC_KEY_FILE", str(public))
+    now = int(time.time())
+    token = jwt.encode({"sub": "1", "role": "ADMIN", "token_type": "access", "iss": "msoa-auth",
+                        "aud": "msoa-api", "iat": now, "exp": now + 900}, KEY, algorithm="RS256")
+    return {"Authorization": f"Bearer {token}"}
+
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'test.db'}", connect_args={"check_same_thread": False}
     )
@@ -27,7 +46,7 @@ def client(tmp_path):
             db.close()
 
     app.dependency_overrides[get_db] = override
-    yield TestClient(app)  # no "with": lifespan (real DB seeding) is not run
+    yield TestClient(app, headers=admin_headers(tmp_path, monkeypatch))  # no "with": lifespan (real DB seeding) is not run
     app.dependency_overrides.clear()
 
 
