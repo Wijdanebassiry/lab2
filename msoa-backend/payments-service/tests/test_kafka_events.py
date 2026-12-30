@@ -62,7 +62,10 @@ def setup(monkeypatch):
     from app.database import SessionLocal
     from app.models import Payment
     db = SessionLocal(); db.query(Payment).delete(); db.commit(); db.close()
-    return TestClient(app), orders, events
+    from conftest import auth_header
+    c = TestClient(app)
+    c.headers.update(auth_header("ADMIN"))
+    return c, orders, events
 
 
 def assert_valid(envelope):

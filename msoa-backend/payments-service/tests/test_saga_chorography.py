@@ -128,7 +128,8 @@ def test_api_shows_refunded_status(consumer):
     add_payment("o1")
     c.process(order_cancelled("o1"))
     from app.main import app
-    r = TestClient(app).get("/api/payments/order/o1")
+    from conftest import auth_header
+    r = TestClient(app).get("/api/payments/order/o1", headers=auth_header("ADMIN"))
     assert r.status_code == 200 and r.json()["status"] == "REFUNDED"
 
 
