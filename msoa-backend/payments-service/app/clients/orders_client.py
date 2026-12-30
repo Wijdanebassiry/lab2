@@ -4,6 +4,8 @@ import httpx
 from dataclasses import dataclass
 from fastapi import HTTPException
 
+from .service_token import ServiceTokenProvider
+
 ORDERS_URL = os.getenv("ORDERS_URL", "http://localhost:8084")
 
 
@@ -17,8 +19,10 @@ class OrderView:
 
 
 class OrdersClient:
-    def __init__(self, base_url: str = ORDERS_URL, timeout: float = 5.0):
+    def __init__(self, base_url: str = ORDERS_URL, timeout: float = 5.0,
+                 service_tokens: ServiceTokenProvider | None = None):
         self.base_url, self.timeout = base_url, timeout
+        self.service_tokens = service_tokens or ServiceTokenProvider()
 
     @staticmethod
     def _headers(auth: str | None):
@@ -53,11 +57,15 @@ class OrdersClient:
         )
 
     def mark_paid(self, order_id: str, auth: str | None = None):
+        # Lab 9 : Orders exige ADMIN ou le scope orders:pay pour passer a PAID.
+        # Sans client de service configure, on transmet le jeton recu.
+        token = self.service_tokens.get_token()
+        headers = self._headers(f"Bearer {token}" if token else auth)
         try:
             r = httpx.patch(
                 f"{self.base_url}/api/orders/{order_id}/status",
                 json={"status": "PAID"},
-                headers=self._headers(auth),
+                headers=headers,
                 timeout=self.timeout,
             )
             r.raise_for_status()
