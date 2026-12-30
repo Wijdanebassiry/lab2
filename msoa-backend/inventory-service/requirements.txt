@@ -2,7 +2,10 @@ fastapi
 uvicorn[standard]
 sqlalchemy
 psycopg2-binary
+kafka-python==3.0.13
+PyJWT[crypto]
 pytest
+jsonschema
 httpx
 grpcio==1.85.3
 grpcio-tools==1.85.3

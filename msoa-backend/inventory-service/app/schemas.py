@@ -12,5 +12,9 @@ class Item(BaseModel):
         return str(v)
 
 
+class StockUpdate(BaseModel):
+    stock: int = Field(ge=0, le=1_000_000)
+
+
 class ItemsRequest(BaseModel):
     items: list[Item] = Field(min_length=1)

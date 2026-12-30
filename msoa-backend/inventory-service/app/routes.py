@@ -60,4 +60,7 @@ def release(body: ItemsRequest, db: Session = Depends(get_db)):
 @router.put("/{product_id}", dependencies=[Depends(require("ADMIN", scope="inventory:write"))])
 def set_stock(product_id: str, body: StockUpdate, db: Session = Depends(get_db)):
     """Fixe la quantite (idempotent) : utilise par le systeme d'inventaire partenaire."""
-    return fmt(service.set_stock(db, product_id, body.stock))
+    stock = service.set_stock(db, product_id, body.stock)
+    if not stock:
+        return error("Product not found.", f"No stock record for product {product_id}", 404)
+    return fmt(stock)
