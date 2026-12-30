@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: load-generator
+spec:
+  restartPolicy: Never
+  containers:
+    - name: load
+      image: grandisoukaina/payments-service:2.0
+      imagePullPolicy: IfNotPresent
+      resources:
+        requests:
+          cpu: 100m
+          memory: 64Mi
+        limits:
+          cpu: "1"
+          memory: 128Mi
+      command: ["python", "-c"]
+      args:
+        - |
+          import threading, urllib.request
+          URL = "http://payments-service:8085/api/payments"
+          def worker():
+              while True:
+                  try:
+                      urllib.request.urlopen(URL).read()
+                  except Exception:
+                      pass
+          for _ in range(4):
+              threading.Thread(target=worker).start()
