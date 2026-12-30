@@ -6,7 +6,7 @@ Ne pas appliquer avant approbation/fusion PR #42.
 - Secret `auth-jwt-private` : cle privee RSA Auth, fichier `jwt-private.pem`.
 - ConfigMap `jwt-public-key` : fichier `jwt-public.pem` correspondant.
 - Secret `auth-db-secret` : cle `DB_PASSWORD`.
-- Secret `auth-oauth-secrets` : cles `inventory-client-secret`, `accounting-client-secret`.
+- Secret `auth-oauth-secrets` : cles `inventory-client-secret`, `accounting-client-secret`, `payments-client-secret`.
 Verifier l'empreinte publique apres creation:
 `d2f4d0caddcd6bfa04221b2366f6508c3520783dacadf64b682716da45af0eeb`
 

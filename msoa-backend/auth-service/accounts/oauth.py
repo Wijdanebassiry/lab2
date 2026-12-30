@@ -31,6 +31,10 @@ CLIENTS = {
         "OAUTH_ACCOUNTING_CLIENT_SECRET",
         ("payments:read",),
     ),
+    os.getenv("OAUTH_PAYMENTS_CLIENT_ID", "payments-service"): (
+        "OAUTH_PAYMENTS_CLIENT_SECRET",
+        ("orders:pay",),
+    ),
 }
 
 
