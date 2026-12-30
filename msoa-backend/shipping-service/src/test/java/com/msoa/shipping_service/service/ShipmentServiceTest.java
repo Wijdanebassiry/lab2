@@ -8,6 +8,7 @@ import com.msoa.shipping_service.dto.UpdateShipmentStatusRequest;
 import com.msoa.shipping_service.entity.Shipment;
 import com.msoa.shipping_service.entity.ShipmentStatus;
 import com.msoa.shipping_service.repository.ShipmentRepository;
+import com.msoa.shipping_service.messaging.ShipmentEventPublisher;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +38,9 @@ class ShipmentServiceTest {
 
     @Mock
     private OrderClient orderClient;
+
+    @Mock
+    private ShipmentEventPublisher eventPublisher;
 
     @InjectMocks
     private ShipmentService shipmentService;
@@ -414,4 +418,17 @@ class ShipmentServiceTest {
         verifyNoInteractions(orderClient);
     }
 
+    @Test
+    void cancelPublishesStatusChangedOnce() {
+        Shipment shipment = createShipment(ShipmentStatus.PREPARING);
+        when(shipmentRepository.findByOrderId("order-123")).thenReturn(Optional.of(shipment));
+        when(shipmentRepository.save(shipment)).thenReturn(shipment);
+
+        shipmentService.cancelShipmentByOrderId("order-123");
+        shipmentService.cancelShipmentByOrderId("order-123");
+
+        assertEquals(ShipmentStatus.CANCELLED, shipment.getStatus());
+        verify(eventPublisher, times(1))
+                .shipmentStatusChanged(shipment, ShipmentStatus.PREPARING);
+    }
 }

@@ -1,4 +1,4 @@
-
+﻿
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: shipping-container
-          image: hajbentyuiop/shipping-service:2.0-postgres
+          image: hajbentyuiop/shipping-service:2.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8086
@@ -27,6 +27,8 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 6
           env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka:9092"
             - name: DB_URL
               value: "jdbc:postgresql://postgres:5432/shipping_db"
             - name: DB_USERNAME
@@ -52,3 +54,4 @@ spec:
             limits:
               cpu: "1"
               memory: "1Gi"
+
