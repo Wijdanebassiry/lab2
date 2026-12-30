@@ -137,19 +137,17 @@ services:
       ORDERS_URL: http://orders-service:8084
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       KAFKA_BOOTSTRAP: kafka:9092
+      # Lab 9 (Problème 3) : jeton du remboursement interne (passerelle mTLS)
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-change-me-internal-token}
       # Lab 9 (Problème 2) : vérification locale du JWT RS256 d'Auth
       AUTH_PUBLIC_KEY_PATH: /etc/auth/jwt-public.pem
       AUTH_ISSUER: msoa-auth
       AUTH_AUDIENCE: msoa-api
-      # Lab 9 (Problème 4) : comptable externe (OAuth client credentials)
-      OAUTH_ACCOUNTING_CLIENT_ID: accounting-client
-      OAUTH_ACCOUNTING_SECRET: accounting-demo-secret
-      OAUTH_SIGNING_SECRET: change-me-oauth-signing-secret-32-bytes
-      OAUTH_TOKEN_TTL: "900"
       # Lab 9 : jeton de service orders:pay pour passer une commande à PAID
+      # (Payments n'émet plus de jeton OAuth : Auth est le seul serveur d'autorisation)
       AUTH_URL: http://auth-service:8081
       OAUTH_PAYMENTS_CLIENT_ID: payments-service
-      OAUTH_PAYMENTS_CLIENT_SECRET: change-me
+      OAUTH_PAYMENTS_CLIENT_SECRET: ${OAUTH_PAYMENTS_CLIENT_SECRET:?set in .env}
     volumes:
       - payments_data:/app/data
       - ../k8s/payments-service/public-auth.pem:/etc/auth/jwt-public.pem:ro

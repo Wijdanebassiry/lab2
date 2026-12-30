@@ -6,7 +6,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.encoders import jsonable_encoder
 from .database import Base, engine
 from .routes import router
-from .oauth import router as oauth_router
 from .messaging import kafka_events
 from contextlib import asynccontextmanager
 from .messaging import kafka_events, rabbit
@@ -39,7 +38,6 @@ async def validation_exc(request: Request, exc: RequestValidationError):
                         content={"message": "Invalid request body.",
                                  "detail": jsonable_encoder(exc.errors())})
 app.include_router(router)
-app.include_router(oauth_router)
 
 @app.get("/health")
 def health():

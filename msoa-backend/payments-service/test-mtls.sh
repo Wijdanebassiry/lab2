@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Lab 9 - Probleme 3 (Q10) : 4 tests du serveur mTLS (mtls_server.py).
+# Lab 9 - Probleme 3 (Q10) : 4 tests de la passerelle mTLS (mtls_server.py).
+# La passerelle appelle le VRAI endpoint de remboursement de Payments.
 # Prerequis : bash gen-certs.sh deja lance.
 # Usage (Git Bash) : bash test-mtls.sh
 set -uo pipefail
@@ -20,10 +21,38 @@ if [ ! -f "$C/server.crt" ]; then
   exit 1
 fi
 
-"$PY" "$DIR/mtls_server.py" > "$C/server.log" 2>&1 &
-PID=$!
-trap 'kill $PID 2>/dev/null || true' EXIT
-sleep 2
+cd "$DIR" || exit 1
+
+# Base SQLite de test + paiement SUCCESS deja existant pour ORD-1.
+export DATABASE_URL="sqlite:///./certs/mtls_test.db"
+export KAFKA_ENABLED="false"
+export INTERNAL_TOKEN="mtls-test-internal-token"
+
+"$PY" - <<'EOF'
+from app.database import Base, SessionLocal, engine
+from app.models import Payment
+
+Base.metadata.create_all(bind=engine)
+db = SessionLocal()
+db.query(Payment).filter_by(order_id="ORD-1").delete(synchronize_session=False)
+db.add(Payment(id="mtls-p1", order_id="ORD-1", amount=10.0,
+               method="CARD", status="SUCCESS", gateway_ref="gw-mtls"))
+db.commit()
+db.close()
+EOF
+
+# 1. Le vrai service Payments (endpoint interne de remboursement).
+"$PY" -m uvicorn app.main:app --host 127.0.0.1 --port 8085 > "$C/payments.log" 2>&1 &
+PAY_PID=$!
+
+# 2. La passerelle mTLS devant Payments.
+MTLS_PORT=8443 MTLS_CERT_DIR="$C" PAYMENTS_URL="http://127.0.0.1:8085" \
+  INTERNAL_TOKEN="$INTERNAL_TOKEN" \
+  "$PY" "$DIR/mtls_server.py" > "$C/server.log" 2>&1 &
+GW_PID=$!
+
+trap 'kill $GW_PID $PAY_PID 2>/dev/null || true' EXIT
+sleep 4
 
 run() {
   local title="$1"; shift
@@ -35,7 +64,7 @@ run() {
   echo
 }
 
-run "1. Certificat Orders valide (attendu 200)" \
+run "1. Certificat Orders valide (attendu 200 + status REFUNDED)" \
   --cacert "$C/ca.crt" --cert "$C/orders.crt" --key "$C/orders.key"
 
 run "2. Sans certificat client (attendu echec TLS)" \

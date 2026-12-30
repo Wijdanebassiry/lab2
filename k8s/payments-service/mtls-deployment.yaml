@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-mtls
+  namespace: default
+  labels:
+    app: payments-mtls
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payments-mtls
+  template:
+    metadata:
+      labels:
+        app: payments-mtls
+    spec:
+      containers:
+        # Meme image que payments, mais lancee sur mtls_server.py.
+        # L'image doit contenir mtls_server.py (Dockerfile: COPY mtls_server.py).
+        - name: mtls-gateway
+          image: grandisoukaina/payments-service:4.1
+          imagePullPolicy: IfNotPresent
+          command: ["python", "mtls_server.py"]
+          ports:
+            - containerPort: 8443
+          env:
+            - name: MTLS_PORT
+              value: "8443"
+            - name: MTLS_CERT_DIR
+              value: /app/certs
+            - name: MTLS_ALLOWED_CN
+              value: orders-service
+            - name: PAYMENTS_URL
+              value: http://payments-service:8085
+            - name: INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: payments-internal
+                  key: token
+          readinessProbe:
+            tcpSocket:
+              port: 8443
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: mtls-certs
+              mountPath: /app/certs
+              readOnly: true
+      volumes:
+        - name: mtls-certs
+          secret:
+            secretName: payments-mtls-certs

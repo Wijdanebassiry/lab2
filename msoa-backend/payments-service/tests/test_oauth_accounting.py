@@ -1,14 +1,43 @@
-"""Tests Q12 (Lab 9, Probleme 4) : OAuth 2.0 client credentials pour le comptable externe."""
+"""Tests Q12 (Lab 9, Probleme 4) : jeton OAuth du comptable externe.
+
+Auth est le seul serveur d'autorisation : le comptable obtient aupres d'Auth
+un jeton RS256 (client accounting-client, scope payments:read). Payments n'emet
+plus de jeton OAuth : /oauth/token a ete supprime.
+"""
+import time
+
+import jwt as pyjwt
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
-from app import oauth, routes
+from app import routes
 from app.clients.orders_client import OrderView
 from app.main import app
-from conftest import auth_header
+from conftest import PRIVATE_PEM, auth_header
 
-ACCOUNTING = {"client_id": oauth.ACCOUNTING_CLIENT_ID,
-              "client_secret": oauth.ACCOUNTING_CLIENT_SECRET}
+
+def auth_oauth_token(scope="payments:read", exp_delta=900, key=None, **overrides):
+    """Jeton client OAuth tel qu'Auth l'emet (meme format que accounts/oauth.py)."""
+    now = int(time.time())
+    claims = {
+        "sub": "accounting-client",
+        "client_id": "accounting-client",
+        "scope": scope,
+        "token_type": "access",
+        "iss": "msoa-auth",
+        "aud": "msoa-api",
+        "iat": now,
+        "exp": now + exp_delta,
+        "jti": "test-oauth-jti",
+    }
+    claims.update(overrides)
+    return pyjwt.encode(claims, key or PRIVATE_PEM, algorithm="RS256")
+
+
+def bearer(token):
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture
@@ -30,98 +59,78 @@ class FakeOrders:
         self.order.status = "PAID"
 
 
-def get_token(c, **creds):
-    data = {"grant_type": "client_credentials", **ACCOUNTING, **creds}
-    return c.post("/oauth/token", data=data)
+# --- a. Payments n'emet plus de jeton OAuth --------------------------------
+def test_local_oauth_endpoint_is_removed(c):
+    r = c.post("/oauth/token", data={"grant_type": "client_credentials",
+                                     "client_id": "accounting-client",
+                                     "client_secret": "change-me"})
+    assert r.status_code == 404
 
 
-def bearer(token):
-    return {"Authorization": f"Bearer {token}"}
-
-
-# --- a. obtention du jeton ---------------------------------------------------
-def test_token_with_valid_client_credentials(c):
-    r = get_token(c)
-    assert r.status_code == 200
-    body = r.json()
-    assert body["token_type"] == "Bearer"
-    assert body["scope"] == "payments:read"
-    assert body["access_token"]
-
-
-def test_token_works_with_json_body(c):
-    r = c.post("/oauth/token", json={"grant_type": "client_credentials", **ACCOUNTING})
+# --- b. jeton OAuth emis par Auth : operations autorisees ------------------
+def test_oauth_token_can_list_payments(c):
+    r = c.get("/api/payments", headers=bearer(auth_oauth_token()))
     assert r.status_code == 200
 
 
-def test_token_with_bad_secret_is_401(c):
-    r = get_token(c, client_secret="faux")
-    assert r.status_code == 401
-    assert r.json()["error"] == "invalid_client"
-
-
-def test_token_with_unknown_client_is_401(c):
-    r = get_token(c, client_id="inconnu")
-    assert r.status_code == 401
-
-
-def test_token_with_other_grant_type_is_400(c):
-    r = c.post("/oauth/token", data={"grant_type": "password", **ACCOUNTING})
-    assert r.status_code == 400
-    assert r.json()["error"] == "unsupported_grant_type"
-
-
-# --- b. operations autorisees (lecture seule) -------------------------------
-def test_accounting_can_list_payments(c):
-    token = get_token(c).json()["access_token"]
-    r = c.get("/api/payments", headers=bearer(token))
-    assert r.status_code == 200
-
-
-def test_accounting_can_read_payment_by_order(c, monkeypatch):
+def test_oauth_token_can_read_payment_by_order(c, monkeypatch):
     monkeypatch.setattr(routes, "orders", FakeOrders())
     c.post("/api/payments", json={"orderId": "o1"}, headers=auth_header("CUSTOMER"))
-    token = get_token(c).json()["access_token"]
-    r = c.get("/api/payments/order/o1", headers=bearer(token))
+    r = c.get("/api/payments/order/o1", headers=bearer(auth_oauth_token()))
     assert r.status_code == 200
     assert r.json()["orderId"] == "o1"
 
 
-# --- c. operations refusees --------------------------------------------------
-def test_accounting_cannot_create_payment(c):
-    token = get_token(c).json()["access_token"]
-    r = c.post("/api/payments", json={"orderId": "o1"}, headers=bearer(token))
+# --- c. jeton OAuth emis par Auth : operations refusees ---------------------
+def test_oauth_token_cannot_create_payment(c):
+    r = c.post("/api/payments", json={"orderId": "o1"},
+               headers=bearer(auth_oauth_token()))
     assert r.status_code == 403
     assert r.json()["message"] == "Insufficient permissions."
 
 
-def test_accounting_cannot_list_without_scope(c):
-    token = oauth.create_access_token(scope="orders:read")
-    r = c.get("/api/payments", headers=bearer(token))
+def test_oauth_token_without_scope_cannot_list_payments(c):
+    r = c.get("/api/payments", headers=bearer(auth_oauth_token(scope="orders:pay")))
     assert r.status_code == 403
+    assert r.json()["message"] == "Insufficient permissions."
 
 
-def test_accounting_without_token_is_401(c):
+def test_without_token_is_401(c):
     assert c.get("/api/payments").status_code == 401
 
 
-def test_expired_accounting_token_is_401(c):
-    token = oauth.create_access_token(exp_delta=-60)
-    r = c.get("/api/payments", headers=bearer(token))
+# --- d. jetons refuses ------------------------------------------------------
+def test_expired_oauth_token_is_401(c):
+    r = c.get("/api/payments", headers=bearer(auth_oauth_token(exp_delta=-60)))
     assert r.status_code == 401
     assert r.json()["message"] == "Token expired."
 
 
-def test_token_signed_with_wrong_oauth_secret_is_401(c):
-    import jwt as pyjwt
-    token = pyjwt.encode({"sub": "x", "scope": "payments:read", "iss": "msoa-oauth",
-                          "aud": "msoa-api", "iat": 1, "exp": 9999999999},
-                         "un-autre-secret", algorithm="HS256")
+def test_oauth_token_signed_with_other_key_is_401(c):
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    other_pem = other.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    ).decode()
+    r = c.get("/api/payments", headers=bearer(auth_oauth_token(key=other_pem)))
+    assert r.status_code == 401
+    assert r.json()["message"] == "Invalid token."
+
+
+def test_hs256_oauth_token_is_refused(c):
+    # Ancien jeton HS256 du serveur OAuth local : plus accepte.
+    token = pyjwt.encode({"sub": "accounting-client", "scope": "payments:read",
+                          "iss": "msoa-oauth", "aud": "msoa-api",
+                          "iat": 1, "exp": 9999999999},
+                         "change-me-oauth-signing-secret-32-bytes", algorithm="HS256")
     assert c.get("/api/payments", headers=bearer(token)).status_code == 401
 
 
-def test_oauth_token_cannot_use_admin_route(c):
-    # Un jeton client n'a pas de role : il ne passe pas les routes ADMIN.
-    token = get_token(c).json()["access_token"]
-    r = c.get("/api/payments", headers=bearer(token))
-    assert r.status_code == 200  # via scope payments:read uniquement
+def test_oauth_token_with_wrong_issuer_is_401(c):
+    r = c.get("/api/payments", headers=bearer(auth_oauth_token(iss="msoa-oauth")))
+    assert r.status_code == 401
+
+
+# --- e. les jetons utilisateur Auth marchent toujours -----------------------
+def test_admin_user_token_still_can_list_payments(c):
+    assert c.get("/api/payments", headers=auth_header("ADMIN")).status_code == 200

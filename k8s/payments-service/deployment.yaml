@@ -33,6 +33,13 @@ spec:
               value: amqp://guest:guest@rabbitmq:5672/
             - name: KAFKA_BOOTSTRAP
               value: kafka:9092
+            # Lab 9 (Probleme 3) : jeton du remboursement interne (appele par la
+            # passerelle mTLS payments-mtls). Secret a creer dans le cluster.
+            - name: INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: payments-internal
+                  key: token
             # Lab 9 (Problème 2) : clé publique RS256 d'Auth montée depuis le ConfigMap
             - name: AUTH_PUBLIC_KEY_PATH
               value: /etc/auth/jwt-public.pem
@@ -83,4 +90,5 @@ spec:
             name: jwt-public-key
             items:
               - key: jwt-public.pem    # cle du ConfigMap cree par Auth
-                path: public.pem       # fichier attendu par AUTH_PUBLIC_KEY_PATH
+                path: jwt-public.pem   # DOIT correspondre a AUTH_PUBLIC_KEY_PATH
+                                       # (sinon 503 Authentication key not available)

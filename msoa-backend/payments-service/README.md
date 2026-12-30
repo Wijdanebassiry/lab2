@@ -112,3 +112,46 @@ Limit: an event emitted during a long outage is lost (an outbox table would fix 
 | `KAFKA_ENABLED` | `true` (set to `false` to disable) |
 
 Tests: `python -m pytest -q` (Kafka is disabled in tests; the broker is not required).
+
+## Lab 9 security
+
+- **JWT (Probleme 2)**: every `/api/payments` route verifies the RS256 token
+  locally with Auth's public key (`AUTH_PUBLIC_KEY_PATH` or `AUTH_PUBLIC_KEY`,
+  `AUTH_ISSUER=msoa-auth`, `AUTH_AUDIENCE=msoa-api`). On Kubernetes the
+  ConfigMap key `jwt-public.pem` is mounted as `/etc/auth/jwt-public.pem`.
+  The mounted file name and `AUTH_PUBLIC_KEY_PATH` must match, else the
+  service answers 503 `Authentication key not available.`
+- **OAuth (Probleme 4)**: Auth is the only authorization server. The external
+  accounting client gets its `payments:read` token from Auth
+  (`POST /api/auth/oauth/token`, client `accounting-client`). Payments has no
+  `/oauth/token` endpoint and accepts only RS256 tokens signed by Auth. That
+  token can read payments only. Payments itself uses Auth OAuth (`orders:pay`)
+  for Orders.
+- **mTLS refund (Probleme 3, Q9)**: refund is exposed in mTLS only.
+  `mtls_server.py` is the TLS gateway: it requires a client certificate signed
+  by the private CA `msoa-ca`, with CN `orders-service`, then forwards the call
+  to the real internal refund endpoint (`X-Internal-Token`).
+
+```bash
+bash gen-certs.sh      # CA privee + certificats de test (non versionnes)
+python mtls_server.py  # port 8443 -> PAYMENTS_URL (defaut http://127.0.0.1:8085)
+bash test-mtls.sh      # 4 tests: Orders 200, sans cert echec TLS, autre CA echec TLS, Shipping 403
+```
+
+Kubernetes (a faire une seule fois dans le cluster, aucun secret dans Git):
+
+```bash
+kubectl create secret generic payments-internal --from-literal=token='<jeton-interne>'
+kubectl create secret generic payments-mtls-certs \
+  --from-file=server.crt=certs/server.crt --from-file=server.key=certs/server.key \
+  --from-file=ca.crt=certs/ca.crt
+kubectl apply -f k8s/payments-service/deployment.yaml \
+  -f k8s/payments-service/mtls-deployment.yaml -f k8s/payments-service/mtls-service.yaml
+```
+
+Orders appelle alors `POST https://payments-mtls:8443/api/payments/order/{id}/refund`
+avec son certificat client (CN `orders-service`).
+
+Le generateur de charge (`k8s/payments-service/load-generator.yaml`) demande
+aussi un jeton OAuth a Auth (client `accounting-client`, scope `payments:read`)
+puis appelle `GET /api/payments` avec ce jeton.
