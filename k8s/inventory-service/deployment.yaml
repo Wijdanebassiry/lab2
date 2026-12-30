@@ -27,7 +27,7 @@ spec:
             - name: KAFKA_BOOTSTRAP
               value: kafka:9092
             - name: JWT_PUBLIC_KEY_FILE
-              value: /etc/auth/public.pem
+              value: /keys/public/jwt-public.pem
             - name: INVENTORY_OAUTH_SIGNING_SECRET
               valueFrom:
                 secretKeyRef: { name: inventory-secrets, key: signing-secret }
@@ -55,9 +55,9 @@ spec:
               memory: 256Mi
           volumeMounts:
             - name: auth-public-key
-              mountPath: /etc/auth
+              mountPath: /keys/public
               readOnly: true
       volumes:
         - name: auth-public-key
           configMap:
-            name: auth-public-key
+            name: jwt-public-key
