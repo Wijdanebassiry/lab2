@@ -1,2 +1,4 @@
 
 .idea/
+deploy/.env
+deploy/keys/private/
