@@ -51,7 +51,7 @@ services:
 
   auth-service:
     # 2.3 = Auth 2.2 + OAuth /oauth/token, a construire/pousser apres validation
-    image: hibabounaga/auth-service:2.3
+    image: hibabounaga/auth-service:2.4
     environment:
       ALLOWED_HOSTS: auth-service,localhost,127.0.0.1
       DB_HOST: auth-db
@@ -63,6 +63,7 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       OAUTH_INVENTORY_CLIENT_SECRET: ${OAUTH_INVENTORY_CLIENT_SECRET:?set in .env}
       OAUTH_ACCOUNTING_CLIENT_SECRET: ${OAUTH_ACCOUNTING_CLIENT_SECRET:?set in .env}
+      OAUTH_PAYMENTS_CLIENT_SECRET: ${OAUTH_PAYMENTS_CLIENT_SECRET:?set in .env}
     volumes:
       - ./keys/private:/keys/private:ro
       - ./keys/public:/keys/public:ro

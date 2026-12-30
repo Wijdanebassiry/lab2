@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: auth-service
-          image: hibabounaga/auth-service:2.3  # a construire/pousser apres validation OAuth
+          image: hibabounaga/auth-service:2.4  # a construire/pousser apres validation OAuth
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8081
@@ -50,6 +50,11 @@ spec:
                 secretKeyRef:
                   name: auth-oauth-secrets
                   key: accounting-client-secret
+            - name: OAUTH_PAYMENTS_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: auth-oauth-secrets
+                  key: payments-client-secret
           # Le Pod ne recoit du trafic qu'une fois Django a l'ecoute
           # (migrate et seed_demo s'executent avant le serveur).
           readinessProbe:
