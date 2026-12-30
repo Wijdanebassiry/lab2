@@ -34,6 +34,15 @@ spec:
             - name: OAUTH_INVENTORY_SECRET
               valueFrom:
                 secretKeyRef: { name: inventory-secrets, key: client-secret }
+            # Lab 9, probleme 3 : mTLS gRPC (les trois variables ensemble ; seul le CN orders-service est autorise)
+            - name: GRPC_TLS_CERT
+              value: /certs/server.crt
+            - name: GRPC_TLS_KEY
+              value: /certs/server.key
+            - name: GRPC_TLS_CA
+              value: /certs/ca.crt
+            - name: GRPC_ALLOWED_CN
+              value: orders-service
           readinessProbe:
             httpGet:
               path: /health
@@ -57,7 +66,13 @@ spec:
             - name: auth-public-key
               mountPath: /keys/public
               readOnly: true
+            - name: grpc-tls
+              mountPath: /certs
+              readOnly: true
       volumes:
         - name: auth-public-key
           configMap:
             name: jwt-public-key
+        - name: grpc-tls
+          secret:
+            secretName: inventory-grpc-tls
