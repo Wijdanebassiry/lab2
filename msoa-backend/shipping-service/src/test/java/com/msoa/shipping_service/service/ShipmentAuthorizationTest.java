@@ -74,4 +74,20 @@ class ShipmentAuthorizationTest {
         assertForbidden(() -> service.updateShipmentStatus(1L, null, "Bearer x", owner));
         assertDoesNotThrow(() -> service.getAllShipments(admin));
     }
+
+    @Test
+    void shippedOrInTransitShipmentCannotBeCancelled() {
+        for (ShipmentStatus status : new ShipmentStatus[]{
+                ShipmentStatus.SHIPPED, ShipmentStatus.IN_TRANSIT}) {
+            Shipment shipment = stored("user-1");
+            shipment.setStatus(status);
+
+            ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                    () -> service.cancelShipmentByOrderId("order-1", owner));
+
+            assertEquals(HttpStatus.CONFLICT.value(), error.getStatusCode().value());
+            assertEquals(status, shipment.getStatus());
+        }
+        verify(repository, never()).save(any());
+    }
 }

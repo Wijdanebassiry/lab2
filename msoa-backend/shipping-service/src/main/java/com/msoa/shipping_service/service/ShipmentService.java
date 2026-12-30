@@ -219,15 +219,16 @@ public class ShipmentService {
 
         requireAccess(user, shipment.getUserId());
 
-        if (shipment.getStatus() == ShipmentStatus.DELIVERED) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "A delivered shipment cannot be cancelled"
-            );
-        }
-
         if (shipment.getStatus() == ShipmentStatus.CANCELLED) {
             return toResponse(shipment);
+        }
+
+        // SHIPPED, IN_TRANSIT et DELIVERED : le colis est déjà parti
+        if (shipment.getStatus() != ShipmentStatus.PREPARING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only a PREPARING shipment can be cancelled"
+            );
         }
 
         ShipmentStatus previousStatus = shipment.getStatus();
