@@ -8,3 +8,4 @@ pytest
 aiokafka
 jsonschema
 aio-pika
+pyjwt[crypto]

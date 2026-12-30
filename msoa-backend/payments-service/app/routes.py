@@ -10,6 +10,7 @@ from .clients.orders_client import OrdersClient
 from .messaging import kafka_events
 from . import service
 from .messaging import kafka_events, rabbit
+from .security import current_user, require_admin,require_read_access
 
 router = APIRouter(prefix="/api/payments")
 gateway, orders = SimulatedGateway(), OrdersClient()
@@ -17,11 +18,12 @@ events = kafka_events.publisher
 shipment_events = rabbit.publisher
 
 @router.get("", response_model=list[PaymentResponse])
-def list_all(db: Session = Depends(get_db)):
+def list_all(db: Session = Depends(get_db), claims: dict = Depends(require_read_access)):
     return db.query(Payment).all()
 
 @router.get("/order/{order_id}", response_model=PaymentResponse)
-def by_order(order_id: str, db: Session = Depends(get_db)):
+def by_order(order_id: str, db: Session = Depends(get_db),
+             claims: dict = Depends(require_read_access)):
     p = (db.query(Payment).filter_by(order_id=order_id)
            .order_by(Payment.created_at.desc()).first())
     if not p:
@@ -33,9 +35,9 @@ def by_order(order_id: str, db: Session = Depends(get_db)):
                         404: {"description": "Order not found"},
                         409: {"description": "Order not awaiting payment"},
                         503: {"description": "Provider or Orders unavailable"}})
-
-
-def create(data: PaymentRequest, db: Session = Depends(get_db), authorization: str | None = Header(None)):
+def create(data: PaymentRequest, db: Session = Depends(get_db),
+           authorization: str | None = Header(None),
+           claims: dict = Depends(current_user)):
     return service.process_payment(
         db, gateway, orders, data.orderId,
         data.method.value, authorization,

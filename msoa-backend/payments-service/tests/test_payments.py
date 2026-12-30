@@ -4,6 +4,7 @@ from fastapi import HTTPException
 from app.main import app
 from app import routes
 from app.clients.orders_client import OrderView
+from conftest import auth_header
 
 class FakeOrders:
     def __init__(self): self.seen_auth = []; self.order = OrderView("o1", 100.0, "PENDING_PAYMENT"); self.paid = False; self.fail_update = False
@@ -22,7 +23,9 @@ def client(monkeypatch):
     from app.database import SessionLocal
     from app.models import Payment
     db = SessionLocal(); db.query(Payment).delete(); db.commit(); db.close()
-    return TestClient(app), fake
+    c = TestClient(app)
+    c.headers.update(auth_header("ADMIN"))
+    return c, fake
 
 def test_success(client):
     c, fake = client
@@ -78,14 +81,16 @@ def test_health(client):
 
 def test_token_forwarded_to_orders(client):
     c, fake = client
-    r = c.post("/api/payments", json={"orderId": "o1"}, headers={"Authorization": "Bearer abc"})
+    h = auth_header("CUSTOMER")
+    r = c.post("/api/payments", json={"orderId": "o1"}, headers=h)
     assert r.status_code == 201
-    assert fake.seen_auth == ["Bearer abc", "Bearer abc"]
-
-def test_works_without_token(client):
+    assert fake.seen_auth == [h["Authorization"], h["Authorization"]]
+def test_without_token_is_rejected(client):
     c, fake = client
-    assert c.post("/api/payments", json={"orderId": "o1"}).status_code == 201
-    assert fake.seen_auth == [None, None]
+    c.headers.pop("Authorization", None)
+    assert c.post("/api/payments", json={"orderId": "o1"}).status_code == 401
+    assert fake.seen_auth == []
+    
 def test_payment_succeeds_when_rabbitmq_fails(client, monkeypatch):
     c, fake = client
 
