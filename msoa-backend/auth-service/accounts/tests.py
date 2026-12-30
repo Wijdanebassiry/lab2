@@ -145,3 +145,89 @@ class AuthApiTests(TestCase):
     def test_logout_without_token_returns_401(self):
         response = self.client.post(LOGOUT_URL)
         self.assertEqual(response.status_code, 401)
+
+class OAuthTokenTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from django.conf import settings
+        from django.test import override_settings
+        import os
+
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        self.private_pem = key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        ).decode()
+        self.public_pem = key.public_key().public_bytes(
+            serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode()
+        simple_jwt = dict(settings.SIMPLE_JWT)
+        simple_jwt["SIGNING_KEY"] = self.private_pem
+        simple_jwt["VERIFYING_KEY"] = self.public_pem
+        self.override = override_settings(SIMPLE_JWT=simple_jwt)
+        self.override.enable()
+        self.old_secret = os.environ.get("OAUTH_INVENTORY_CLIENT_SECRET")
+        os.environ["OAUTH_INVENTORY_CLIENT_SECRET"] = "test-secret"
+
+    def tearDown(self):
+        import os
+
+        self.override.disable()
+        if self.old_secret is None:
+            os.environ.pop("OAUTH_INVENTORY_CLIENT_SECRET", None)
+        else:
+            os.environ["OAUTH_INVENTORY_CLIENT_SECRET"] = self.old_secret
+
+    def test_oauth_inventory_token_claims(self):
+        import jwt
+
+        response = self.client.post(
+            "/oauth/token",
+            {
+                "grant_type": "client_credentials",
+                "client_id": "inventory-partner",
+                "client_secret": "test-secret",
+                "scope": "inventory:read",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        claims = jwt.decode(
+            response.data["access_token"],
+            self.public_pem,
+            algorithms=["RS256"],
+            issuer="msoa-auth",
+            audience="msoa-api",
+        )
+        self.assertEqual(claims["sub"], "inventory-partner")
+        self.assertEqual(claims["scope"], "inventory:read")
+        self.assertEqual(claims["token_type"], "access")
+        self.assertNotIn("role", claims)
+
+    def test_oauth_wrong_secret_and_scope_are_rejected(self):
+        wrong_secret = self.client.post(
+            "/oauth/token",
+            {
+                "grant_type": "client_credentials",
+                "client_id": "inventory-partner",
+                "client_secret": "wrong",
+                "scope": "inventory:read",
+            },
+            format="json",
+        )
+        self.assertEqual(wrong_secret.status_code, 401)
+        wrong_scope = self.client.post(
+            "/oauth/token",
+            {
+                "grant_type": "client_credentials",
+                "client_id": "inventory-partner",
+                "client_secret": "test-secret",
+                "scope": "payments:read",
+            },
+            format="json",
+        )
+        self.assertEqual(wrong_scope.status_code, 400)

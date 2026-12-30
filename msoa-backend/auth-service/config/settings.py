@@ -78,12 +78,24 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.environ.get('AUTH_DB_PATH', BASE_DIR / 'db.sqlite3'),
+if os.environ.get('DB_HOST'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('DB_NAME', 'auth_db'),
+            'USER': os.environ.get('DB_USER', 'auth_user'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+            'HOST': os.environ['DB_HOST'],
+            'PORT': os.environ.get('DB_PORT', '5432'),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.environ.get('AUTH_DB_PATH', BASE_DIR / 'db.sqlite3'),
+        }
+    }
 
 
 # Password validation
@@ -140,8 +152,28 @@ REST_FRAMEWORK = {
     ),
     "EXCEPTION_HANDLER": "accounts.exceptions.custom_exception_handler",
 }
+
+# --- JWT RS256  ---
+import os
 from datetime import timedelta
 
+
+def _read_key(env_name, default_path):
+    try:
+        with open(os.getenv(env_name, default_path)) as f:
+            return f.read()
+    except OSError:
+        return None
+
+
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(days=1),
+    "ALGORITHM": "RS256",
+    "SIGNING_KEY": _read_key("JWT_PRIVATE_KEY_PATH", "/keys/private/jwt-private.pem"),
+    "VERIFYING_KEY": _read_key("JWT_PUBLIC_KEY_PATH", "/keys/public/jwt-public.pem"),
+    "ISSUER": "msoa-auth",
+    "AUDIENCE": "msoa-api",
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(os.getenv("JWT_ACCESS_MINUTES", "30"))),
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+    "AUTH_HEADER_TYPES": ("Bearer",),
 }

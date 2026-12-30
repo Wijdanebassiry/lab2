@@ -36,13 +36,41 @@ services:
       interval: 10s
       retries: 10
 
+  auth-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD in .env}
+      POSTGRES_DB: auth_db
+    volumes:
+      - auth_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      interval: 10s
+      retries: 10
+
   auth-service:
-    image: hibabounaga/auth-service:1.0
+    # 2.3 = Auth 2.2 + OAuth /oauth/token, a construire/pousser apres validation
+    image: hibabounaga/auth-service:2.3
     environment:
       ALLOWED_HOSTS: auth-service,localhost,127.0.0.1
-      AUTH_DB_PATH: /app/data/db.sqlite3
+      DB_HOST: auth-db
+      DB_PORT: "5432"
+      DB_NAME: auth_db
+      DB_USER: auth_user
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD in .env}
+      KAFKA_ENABLED: "true"
+      KAFKA_BOOTSTRAP: kafka:9092
+      OAUTH_INVENTORY_CLIENT_SECRET: ${OAUTH_INVENTORY_CLIENT_SECRET:?set in .env}
+      OAUTH_ACCOUNTING_CLIENT_SECRET: ${OAUTH_ACCOUNTING_CLIENT_SECRET:?set in .env}
     volumes:
-      - auth_data:/app/data
+      - ./keys/private:/keys/private:ro
+      - ./keys/public:/keys/public:ro
+    depends_on:
+      auth-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
 
   catalog-service:
     image: zohrajaraf/catalog-service:1.0
@@ -144,6 +172,7 @@ volumes:
   kafka_data:
   mysql_data:
   auth_data:
+  auth_pg_data:
   catalog_data:
   inventory_pg_data:
   orders_data:
