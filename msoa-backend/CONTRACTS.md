@@ -9,7 +9,7 @@ Ces règles s'appliquent à tous les services. Chaque section précise les écar
 | Sujet | Convention |
 |---|---|
 | Format | JSON (UTF-8). Les requêtes avec corps (`POST`, `PATCH`) envoient `Content-Type: application/json`. Les réponses renvoient `Content-Type: application/json`. |
-| Authentification | `Authorization: Bearer <token>` (JWT émis par Auth). Obligatoire : Orders, Shipping, Auth (`logout`, `me`). Facultatif : Payments (le token est transmis à Orders). Aucun token : Catalog, Inventory. |
+| Authentification | `Authorization: Bearer <token>` (JWT émis par Auth). Obligatoire : Orders, Shipping, Auth (`logout`, `me`). Facultatif : Payments (le token est transmis à Orders). Aucun token : Catalog. Inventory : voir sa section (lecture publique, écriture protégée). |
 | Erreurs | Corps JSON avec une clé `message` (texte lisible), que le frontend lit toujours. Selon le service : `detail` (Payments, Inventory) ou `error` (Auth, Shipping, authentification d'Orders). |
 | Codes HTTP | `200` succès, `201` création, `204` succès sans corps, `400` requête invalide, `401` token absent ou invalide, `402` paiement refusé, `403` accès interdit, `404` introuvable, `409` conflit (stock, état), `422` corps invalide, `502`/`503` service dépendant en erreur ou indisponible. |
 | Versionnement | Voir `API_EVOLUTION.md`. Un changement cassant passe par une nouvelle version (`/v2`) ; la version précédente reste inchangée. |
@@ -159,7 +159,24 @@ Même requête. Remet le stock (annulation de commande). Réponse 200 : `{ "succ
 
 ### Appelant : Orders (`INVENTORY_URL`, défaut `http://localhost:8083`)
 
-Orders appelle `reserve` à la création de la commande (un 409 signifie que la commande est refusée) et `release` à l'annulation.
+Orders appelle `reserve` à la création de la commande (un 409 signifie que la commande est refusée), par gRPC. À l'annulation, Inventory libère le stock à la réception de `OrderCancelled` : Orders ne doit plus appeler `release`, sinon le stock est remis deux fois.
+
+### Saga et événements (Lab 8)
+
+- Consomme `orders.events` (groupe `inventory-saga`) : `OrderCreated`, `OrderCancelled`.
+- Publie `StockChanged` `{ productId, stock, reason }` sur `inventory.events` (`reason` : `reserved`, `released`, `updated`, `snapshot`).
+
+### Sécurité (Lab 9)
+
+| Routes | Accès |
+|---|---|
+| `GET /api/inventory/{id}`, `POST /api/inventory/check`, `GET /health` | public |
+| `GET /api/inventory` | `ADMIN` ou scope `inventory:read` |
+| `POST reserve`, `POST release` | `ADMIN` ou scope `inventory:reserve` |
+| `PUT /api/inventory/{id}` | `ADMIN` ou scope `inventory:write` |
+| `POST /oauth/token` | client credentials (partenaire) |
+
+Le corps des `PUT` est `{ "stock": 12 }`. gRPC : mTLS optionnel (`GRPC_TLS_CERT`, `GRPC_TLS_KEY`, `GRPC_TLS_CA`).
 
 
 ## Catalog Service (port 8082)
