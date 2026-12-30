@@ -40,6 +40,7 @@ const statusIndex = {
 };
 
 export default function ShipmentTracker({ orderId }) {
+    const { user } = useAuth();
     const [shipment, setShipment] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -213,7 +214,7 @@ export default function ShipmentTracker({ orderId }) {
                 </Stepper>
             )}
 
-            {isAdmin && nextStatus[shipment.status] && (
+{user?.role === "ADMIN" && nextStatus[shipment.status] && (
                 <Button
                     variant="outlined"
                     size="small"
