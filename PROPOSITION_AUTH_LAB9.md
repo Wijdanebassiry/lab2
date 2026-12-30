@@ -33,7 +33,7 @@ Base: `main` du depot d'equipe + changement Inventory branche `inventory-lab8-la
   leurs oauth.py provisoires HS256.
 - Creer les Secrets dans le cluster de demo sans envoyer la cle privee
   ni les client secrets dans le groupe.
-- Construire et pousser `hibabounaga/auth-service:2.3`, puis test bout en bout.
+- Construire et pousser `hibabounaga/auth-service:2.4`, puis test bout en bout.
 
 ## Tests prepares
 - OAuth Auth: 2 tests Django passes localement (claims RS256, mauvais

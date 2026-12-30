@@ -193,6 +193,7 @@ class OAuthTokenTests(TestCase):
         self.override.enable()
         self.old_secret = os.environ.get("OAUTH_INVENTORY_CLIENT_SECRET")
         os.environ["OAUTH_INVENTORY_CLIENT_SECRET"] = "test-secret"
+        os.environ["OAUTH_PAYMENTS_CLIENT_SECRET"] = "test-payments-secret"
 
     def tearDown(self):
         import os
@@ -200,6 +201,7 @@ class OAuthTokenTests(TestCase):
         self.override.disable()
         if self.old_secret is None:
             os.environ.pop("OAUTH_INVENTORY_CLIENT_SECRET", None)
+            os.environ.pop("OAUTH_PAYMENTS_CLIENT_SECRET", None)
         else:
             os.environ["OAUTH_INVENTORY_CLIENT_SECRET"] = self.old_secret
 
@@ -252,3 +254,32 @@ class OAuthTokenTests(TestCase):
             format="json",
         )
         self.assertEqual(wrong_scope.status_code, 400)
+
+
+    def test_oauth_payments_service_orders_pay_scope(self):
+        import jwt
+
+        response = self.client.post(
+            "/oauth/token",
+            {
+                "grant_type": "client_credentials",
+                "client_id": "payments-service",
+                "client_secret": "test-payments-secret",
+                "scope": "orders:pay",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        claims = jwt.decode(
+            response.data["access_token"],
+            self.public_pem,
+            algorithms=["RS256"],
+            issuer="msoa-auth",
+            audience="msoa-api",
+        )
+        self.assertEqual(claims["sub"], "payments-service")
+        self.assertEqual(claims["client_id"], "payments-service")
+        self.assertEqual(claims["scope"], "orders:pay")
+        self.assertEqual(claims["token_type"], "access")
+        self.assertNotIn("role", claims)
+        self.assertNotIn("user_id", claims)

@@ -90,4 +90,26 @@ class ShipmentAuthorizationTest {
         }
         verify(repository, never()).save(any());
     }
+
+    @Test
+    void orderEventCancelsPreparingShipmentOnce() {
+        Shipment shipment = stored("user-1");
+
+        service.cancelShipmentFromOrderEvent("order-1", "user-1");
+        service.cancelShipmentFromOrderEvent("order-1", "user-1");
+
+        assertEquals(ShipmentStatus.CANCELLED, shipment.getStatus());
+        verify(repository, times(1)).save(shipment);
+    }
+
+    @Test
+    void orderEventDoesNotCancelShippedShipmentOrAnotherUsers() {
+        Shipment shipment = stored("user-1");
+        service.cancelShipmentFromOrderEvent("order-1", "user-2");
+        shipment.setStatus(ShipmentStatus.SHIPPED);
+        service.cancelShipmentFromOrderEvent("order-1", "user-1");
+
+        assertEquals(ShipmentStatus.SHIPPED, shipment.getStatus());
+        verify(repository, never()).save(any());
+    }
 }

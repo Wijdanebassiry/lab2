@@ -14,6 +14,8 @@ import com.msoa.shipping_service.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,8 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class ShipmentService {
+
+    private static final Logger log = LoggerFactory.getLogger(ShipmentService.class);
 
     private final ShipmentRepository shipmentRepository;
     private final OrderClient orderClient;
@@ -239,6 +243,30 @@ public class ShipmentService {
 
         return toResponse(cancelledShipment);
     }
+    // Saga : événement interne, sans utilisateur HTTP
+    @Transactional
+    public void cancelShipmentFromOrderEvent(String orderId, String userId) {
+        Shipment shipment = shipmentRepository.findByOrderId(orderId).orElse(null);
+
+        if (shipment == null || shipment.getStatus() == ShipmentStatus.CANCELLED) {
+            return;
+        }
+
+        if (shipment.getUserId() != null && !shipment.getUserId().equals(userId)) {
+            log.warn("OrderCancelled ignoré : utilisateur différent pour {}", orderId);
+            return;
+        }
+
+        if (shipment.getStatus() != ShipmentStatus.PREPARING) {
+            log.warn("OrderCancelled ignoré : expédition {} déjà {}", orderId, shipment.getStatus());
+            return;
+        }
+
+        shipment.setStatus(ShipmentStatus.CANCELLED);
+        Shipment cancelled = shipmentRepository.save(shipment);
+        eventPublisher.shipmentStatusChanged(cancelled, ShipmentStatus.PREPARING);
+    }
+
     private void requireAdmin(AuthenticatedUser user) {
         if (!user.isAdmin()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin role required");
