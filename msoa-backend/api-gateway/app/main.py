@@ -13,6 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .config import match_service
+from .edge_auth import edge_auth_error
 from .proxy import forward
 from .registry_api import router as registry_router
 from .resolver import resolve
@@ -38,6 +39,9 @@ def create_app(transport=None, timeout: float | None = None) -> FastAPI:
 
     @app.api_route("/{full_path:path}", methods=METHODS)   # reverse proxy : tout le reste
     async def proxy(request: Request, full_path: str):
+        error = edge_auth_error(request)
+        if error is not None:
+            return error
         service = match_service(request.url.path)
         if service is None:
             return JSONResponse({"error": "No route for this path"}, status_code=404)
