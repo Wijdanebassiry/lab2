@@ -11,6 +11,27 @@ ME_URL = "/api/auth/me"
 
 class AuthApiTests(TestCase):
     def setUp(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from django.conf import settings
+        from django.test import override_settings
+
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        private_pem = key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        ).decode()
+        public_pem = key.public_key().public_bytes(
+            serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode()
+        simple_jwt = dict(settings.SIMPLE_JWT)
+        simple_jwt["SIGNING_KEY"] = private_pem
+        simple_jwt["VERIFYING_KEY"] = public_pem
+        self.override = override_settings(SIMPLE_JWT=simple_jwt)
+        self.override.enable()
+        self.addCleanup(self.override.disable)
         self.client = APIClient()
         self.user = User.objects.create_user(
             email="demo@msoa.shop",
