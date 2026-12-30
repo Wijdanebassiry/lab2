@@ -8,6 +8,7 @@ import com.msoa.shipping_service.dto.UpdateShipmentStatusRequest;
 import com.msoa.shipping_service.entity.Shipment;
 import com.msoa.shipping_service.entity.ShipmentStatus;
 import com.msoa.shipping_service.repository.ShipmentRepository;
+import com.msoa.shipping_service.security.AuthenticatedUser;
 import com.msoa.shipping_service.messaging.ShipmentEventPublisher;
 
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,8 @@ import com.msoa.shipping_service.messaging.ShipmentRequestedMessage;
 
 @ExtendWith(MockitoExtension.class)
 class ShipmentServiceTest {
+
+    private static final AuthenticatedUser ADMIN = new AuthenticatedUser("user-admin", "ADMIN");
 
     private static final String AUTHORIZATION = "Bearer test-token";
 
@@ -104,7 +107,7 @@ class ShipmentServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         ShipmentResponse response =
-                shipmentService.createShipment(request, AUTHORIZATION);
+                shipmentService.createShipment(request, AUTHORIZATION, ADMIN);
 
         ArgumentCaptor<Shipment> captor =
                 ArgumentCaptor.forClass(Shipment.class);
@@ -139,7 +142,7 @@ class ShipmentServiceTest {
                 .thenReturn(Optional.of(existingShipment));
 
         ShipmentResponse response =
-                shipmentService.createShipment(request, AUTHORIZATION);
+                shipmentService.createShipment(request, AUTHORIZATION, ADMIN);
 
         // The existing shipment must be returned
         assertNotNull(response);
@@ -177,7 +180,7 @@ class ShipmentServiceTest {
                         ResponseStatusException.class,
                         () -> shipmentService.createShipment(
                                 request,
-                                AUTHORIZATION
+                                AUTHORIZATION, ADMIN
                         )
                 );
 
@@ -202,7 +205,7 @@ class ShipmentServiceTest {
                 shipmentService.updateShipmentStatus(
                         1L,
                         statusRequest(ShipmentStatus.SHIPPED),
-                        AUTHORIZATION
+                        AUTHORIZATION, ADMIN
                 );
 
         assertNotNull(response);
@@ -232,7 +235,7 @@ class ShipmentServiceTest {
         shipmentService.updateShipmentStatus(
                 1L,
                 statusRequest(ShipmentStatus.IN_TRANSIT),
-                AUTHORIZATION
+                AUTHORIZATION, ADMIN
         );
 
         assertEquals(ShipmentStatus.IN_TRANSIT, shipment.getStatus());
@@ -262,7 +265,7 @@ class ShipmentServiceTest {
                 shipmentService.updateShipmentStatus(
                         1L,
                         statusRequest(ShipmentStatus.DELIVERED),
-                        AUTHORIZATION
+                        AUTHORIZATION, ADMIN
                 );
 
         assertNotNull(response);
@@ -292,7 +295,7 @@ class ShipmentServiceTest {
                         () -> shipmentService.updateShipmentStatus(
                                 1L,
                                 statusRequest(ShipmentStatus.DELIVERED),
-                                AUTHORIZATION
+                                AUTHORIZATION, ADMIN
                         )
                 );
 
@@ -320,7 +323,7 @@ class ShipmentServiceTest {
                         () -> shipmentService.updateShipmentStatus(
                                 99L,
                                 statusRequest(ShipmentStatus.SHIPPED),
-                                AUTHORIZATION
+                                AUTHORIZATION, ADMIN
                         )
                 );
 
@@ -357,7 +360,7 @@ class ShipmentServiceTest {
                         () -> shipmentService.updateShipmentStatus(
                                 1L,
                                 statusRequest(ShipmentStatus.SHIPPED),
-                                AUTHORIZATION
+                                AUTHORIZATION, ADMIN
                         )
                 );
 
@@ -424,8 +427,8 @@ class ShipmentServiceTest {
         when(shipmentRepository.findByOrderId("order-123")).thenReturn(Optional.of(shipment));
         when(shipmentRepository.save(shipment)).thenReturn(shipment);
 
-        shipmentService.cancelShipmentByOrderId("order-123");
-        shipmentService.cancelShipmentByOrderId("order-123");
+        shipmentService.cancelShipmentByOrderId("order-123", ADMIN);
+        shipmentService.cancelShipmentByOrderId("order-123", ADMIN);
 
         assertEquals(ShipmentStatus.CANCELLED, shipment.getStatus());
         verify(eventPublisher, times(1))

@@ -33,7 +33,8 @@ public class OrderClient {
     }
 
     // Vérifier que la commande existe et qu'elle est payée
-    public void verifyOrderIsPaid(String orderId, String authorization) {
+    // Retourne le userId du propriétaire de la commande (null si absent)
+    public String verifyOrderIsPaid(String orderId, String authorization) {
 
         String url = ordersUrl + "/api/orders/" + orderId;
 
@@ -66,6 +67,8 @@ public class OrderClient {
                         "Order is not paid"
                 );
             }
+
+            return order.hasNonNull("userId") ? order.get("userId").asText() : null;
 
         } catch (HttpStatusCodeException e) {
 

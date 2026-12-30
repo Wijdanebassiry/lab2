@@ -24,6 +24,12 @@ export async function apiRequest(baseUrl, path, options = {}) {
     }
   });
 
+  // Expired or invalid JWT: end the session (a 403 keeps the user logged in)
+  if (response.status === 401 && token) {
+    localStorage.removeItem(SESSION_KEY);
+    window.dispatchEvent(new Event("msoa:unauthorized"));
+  }
+
   if (response.status === 204) return null;
 
   if (!response.ok) {

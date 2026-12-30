@@ -4,6 +4,7 @@ package com.msoa.shipping_service.controller;
 import com.msoa.shipping_service.dto.ShipmentRequest;
 import com.msoa.shipping_service.dto.ShipmentResponse;
 import com.msoa.shipping_service.dto.UpdateShipmentStatusRequest;
+import com.msoa.shipping_service.security.AuthenticatedUser;
 import com.msoa.shipping_service.security.JwtAuthenticationFilter;
 import com.msoa.shipping_service.service.ShipmentService;
 
@@ -27,21 +28,24 @@ public class ShipmentController {
 
     // GET /api/shipments
     @GetMapping
-    public ResponseEntity<List<ShipmentResponse>> getAllShipments() {
+    public ResponseEntity<List<ShipmentResponse>> getAllShipments(
+            @RequestAttribute(JwtAuthenticationFilter.USER_ATTRIBUTE) AuthenticatedUser user
+    ) {
 
         return ResponseEntity.ok(
-                shipmentService.getAllShipments()
+                shipmentService.getAllShipments(user)
         );
     }
 
     // GET /api/shipments/order/{orderId}
     @GetMapping("/order/{orderId}")
     public ResponseEntity<ShipmentResponse> getShipmentByOrderId(
-            @PathVariable String orderId
+            @PathVariable String orderId,
+            @RequestAttribute(JwtAuthenticationFilter.USER_ATTRIBUTE) AuthenticatedUser user
     ) {
 
         return ResponseEntity.ok(
-                shipmentService.getShipmentByOrderId(orderId)
+                shipmentService.getShipmentByOrderId(orderId, user)
         );
     }
 
@@ -49,13 +53,14 @@ public class ShipmentController {
     @PostMapping
     public ResponseEntity<ShipmentResponse> createShipment(
             @Valid @RequestBody ShipmentRequest request,
+            @RequestAttribute(JwtAuthenticationFilter.USER_ATTRIBUTE) AuthenticatedUser user,
             @RequestAttribute(
                     JwtAuthenticationFilter.AUTHORIZATION_ATTRIBUTE
             ) String authorization
     ) {
 
         ShipmentResponse response =
-                shipmentService.createShipment(request, authorization);
+                shipmentService.createShipment(request, authorization, user);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -65,10 +70,11 @@ public class ShipmentController {
     // PATCH /api/shipments/order/{orderId}/cancel
     @PatchMapping("/order/{orderId}/cancel")
     public ResponseEntity<ShipmentResponse> cancelShipment(
-            @PathVariable String orderId
+            @PathVariable String orderId,
+            @RequestAttribute(JwtAuthenticationFilter.USER_ATTRIBUTE) AuthenticatedUser user
     ) {
         return ResponseEntity.ok(
-                shipmentService.cancelShipmentByOrderId(orderId)
+                shipmentService.cancelShipmentByOrderId(orderId, user)
         );
     }
     // PATCH /api/shipments/{id}/status
@@ -76,6 +82,7 @@ public class ShipmentController {
     public ResponseEntity<ShipmentResponse> updateShipmentStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateShipmentStatusRequest request,
+            @RequestAttribute(JwtAuthenticationFilter.USER_ATTRIBUTE) AuthenticatedUser user,
             @RequestAttribute(
                     JwtAuthenticationFilter.AUTHORIZATION_ATTRIBUTE
             ) String authorization
@@ -85,7 +92,8 @@ public class ShipmentController {
                 shipmentService.updateShipmentStatus(
                         id,
                         request,
-                        authorization
+                        authorization,
+                        user
                 )
         );
     }
