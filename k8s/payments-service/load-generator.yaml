@@ -6,7 +6,7 @@ spec:
   restartPolicy: Never
   containers:
     - name: load
-      image: grandisoukaina/payments-service:2.0
+      image: grandisoukaina/payments-service:4.0
       imagePullPolicy: IfNotPresent
       resources:
         requests:
@@ -15,16 +15,60 @@ spec:
         limits:
           cpu: "1"
           memory: 128Mi
+      # /api/payments est protege par JWT : le generateur demande a Auth un jeton
+      # OAuth (client accounting-client, scope payments:read), puis l'envoie.
+      env:
+        - name: AUTH_URL
+          value: http://auth-service:8081
+        - name: OAUTH_ACCOUNTING_CLIENT_ID
+          value: accounting-client
+        - name: OAUTH_ACCOUNTING_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: auth-oauth-secrets
+              key: accounting-client-secret
       command: ["python", "-c"]
       args:
         - |
-          import threading, urllib.request
-          URL = "http://payments-service:8085/api/payments"
+          import json, os, threading, time, urllib.parse, urllib.request
+
+          TOKEN_URL = os.environ["AUTH_URL"].rstrip("/") + "/api/auth/oauth/token"
+          API_URL = "http://payments-service:8085/api/payments"
+          CLIENT_ID = os.environ["OAUTH_ACCOUNTING_CLIENT_ID"]
+          CLIENT_SECRET = os.environ["OAUTH_ACCOUNTING_CLIENT_SECRET"]
+          lock = threading.Lock()
+          cache = {"token": None, "exp": 0.0}
+
+          def get_token():
+              data = urllib.parse.urlencode({
+                  "grant_type": "client_credentials",
+                  "client_id": CLIENT_ID,
+                  "client_secret": CLIENT_SECRET,
+                  "scope": "payments:read",
+              }).encode()
+              req = urllib.request.Request(TOKEN_URL, data=data)
+              with urllib.request.urlopen(req, timeout=5) as r:
+                  body = json.loads(r.read())
+              return body["access_token"], int(body.get("expires_in", 900))
+
+          def token():
+              with lock:
+                  if not cache["token"] or time.time() > cache["exp"] - 30:
+                      cache["token"], ttl = get_token()
+                      cache["exp"] = time.time() + ttl
+                  return cache["token"]
+
           def worker():
               while True:
                   try:
-                      urllib.request.urlopen(URL).read()
+                      req = urllib.request.Request(
+                          API_URL, headers={"Authorization": "Bearer " + token()})
+                      urllib.request.urlopen(req, timeout=5).read()
                   except Exception:
-                      pass
+                      cache["token"] = None
+                      time.sleep(1)
+
           for _ in range(4):
-              threading.Thread(target=worker).start()
+              threading.Thread(target=worker, daemon=True).start()
+          while True:
+              time.sleep(60)

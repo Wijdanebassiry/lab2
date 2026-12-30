@@ -1,7 +1,15 @@
-"""Serveur mTLS de demonstration pour le remboursement Payments (Lab 9, Probleme 3, Q9).
+"""Passerelle mTLS du remboursement Payments (Lab 9, Probleme 3, Q9).
 
-Le serveur exige un certificat client signe par la CA privee (msoa-ca).
-Il verifie aussi le CN : seul orders-service peut demander un remboursement.
+Le remboursement n'est accessible qu'en mTLS :
+  1. le client presente un certificat signe par la CA privee msoa-ca ;
+  2. le CN du certificat doit etre "orders-service" ;
+  3. la passerelle transmet la demande au vrai endpoint interne de Payments
+     (POST /api/payments/order/{order_id}/refund, protege par X-Internal-Token),
+     qui execute le remboursement reel et publie PaymentRefunded.
+
+Sans certificat client, ou avec un certificat d'une autre CA : echec du
+handshake TLS. Avec un certificat valide mais un autre CN : 403.
+Si le service Payments est indisponible : 503.
 
 Usage : python mtls_server.py
 Port  : 8443 (variable MTLS_PORT)
@@ -11,24 +19,30 @@ import os
 import ssl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import httpx
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 CERT_DIR = os.getenv("MTLS_CERT_DIR", os.path.join(BASE, "certs"))
 PORT = int(os.getenv("MTLS_PORT", "8443"))
-ALLOWED_CN = "orders-service"
+ALLOWED_CN = os.getenv("MTLS_ALLOWED_CN", "orders-service")
+PAYMENTS_URL = os.getenv("PAYMENTS_URL", "http://127.0.0.1:8085").rstrip("/")
+INTERNAL_TOKEN = os.getenv("INTERNAL_TOKEN", "")
+TIMEOUT = float(os.getenv("MTLS_UPSTREAM_TIMEOUT", "10"))
 
 
 def make_context() -> ssl.SSLContext:
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(os.path.join(CERT_DIR, "server.crt"),
                         os.path.join(CERT_DIR, "server.key"))
-    # Toute connexion sans certificat client valide est refusee pendant le handshake.
+    # Toute connexion sans certificat client signe par msoa-ca est refusee
+    # pendant le handshake TLS.
     ctx.verify_mode = ssl.CERT_REQUIRED
     ctx.load_verify_locations(os.path.join(CERT_DIR, "ca.crt"))
     return ctx
 
 
-def client_cn(handler: BaseHTTPRequestHandler) -> str | None:
-    cert = handler.connection.getpeercert()
+def common_name(cert: dict | None) -> str | None:
+    """Extrait le CN d'un certificat client (dict getpeercert de ssl)."""
     if not cert:
         return None
     for rdn in cert.get("subject", ()):
@@ -36,6 +50,30 @@ def client_cn(handler: BaseHTTPRequestHandler) -> str | None:
             if key == "commonName":
                 return value
     return None
+
+
+def is_allowed(cert: dict | None) -> bool:
+    """Seul un certificat client valide avec CN=orders-service est accepte."""
+    return common_name(cert) == ALLOWED_CN
+
+
+def forward_refund(order_id: str) -> tuple[int, dict]:
+    """Appelle le vrai endpoint interne de remboursement de Payments."""
+    if not INTERNAL_TOKEN:
+        return 503, {"message": "Internal token not configured."}
+    try:
+        r = httpx.post(
+            f"{PAYMENTS_URL}/api/payments/order/{order_id}/refund",
+            headers={"X-Internal-Token": INTERNAL_TOKEN},
+            timeout=TIMEOUT,
+        )
+    except httpx.RequestError:
+        return 503, {"message": "Payments service unavailable."}
+    try:
+        body = r.json()
+    except ValueError:
+        body = {"message": "Unexpected payments response."}
+    return r.status_code, body
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -56,12 +94,12 @@ class Handler(BaseHTTPRequestHandler):
         # POST /api/payments/order/{order_id}/refund
         if len(parts) == 5 and parts[:3] == ["api", "payments", "order"] and parts[4] == "refund":
             order_id = parts[3]
-            cn = client_cn(self)
-            if cn != ALLOWED_CN:
+            cert = self.connection.getpeercert()
+            if not is_allowed(cert):
                 self._json(403, {"message": "Client certificate not allowed."})
                 return
-            self._json(200, {"message": "Refund processed.", "orderId": order_id,
-                             "client": cn})
+            status, body = forward_refund(order_id)
+            self._json(status, body)
             return
 
         self._json(404, {"message": "Not found."})
@@ -71,9 +109,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    if not INTERNAL_TOKEN:
+        print("ATTENTION : INTERNAL_TOKEN absent, les remboursements repondront 503",
+              flush=True)
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     server.socket = make_context().wrap_socket(server.socket, server_side=True)
-    print(f"mTLS server on https://localhost:{PORT} (CN autorise: {ALLOWED_CN})", flush=True)
+    print(f"mTLS gateway on https://localhost:{PORT} -> {PAYMENTS_URL} "
+          f"(CN autorise: {ALLOWED_CN})", flush=True)
     server.serve_forever()
 
 

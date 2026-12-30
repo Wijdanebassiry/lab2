@@ -1,9 +1,13 @@
-"""Verification locale des JWT emis par Auth (Lab 9, Probleme 2)
-et des jetons OAuth 2.0 emis par le serveur d'autorisation Payments
-(client credentials, Probleme 4).
+"""Verification locale des jetons emis par Auth (Lab 9, Problemes 2 et 4).
 
-Payments verifie lui-meme le jeton avec la cle publique RS256 d'Auth.
-Aucun appel a Auth n'est fait pour chaque requete.
+Auth est le seul serveur d'autorisation. Payments n'emet plus de jeton : il
+verifie lui-meme la signature RS256 avec la cle publique d'Auth, sans appel
+a Auth pour chaque requete.
+
+Deux types de jetons Auth sont acceptes :
+  - jeton utilisateur : claim "role" (CUSTOMER ou ADMIN) ;
+  - jeton client OAuth 2.0 (client_credentials) : claim "scope"
+    (ex. payments:read), sans role.
 """
 import os
 from functools import lru_cache
@@ -17,12 +21,8 @@ ISSUER = os.getenv("AUTH_ISSUER", "msoa-auth")
 AUDIENCE = os.getenv("AUTH_AUDIENCE", "msoa-api")
 ROLES = ("CUSTOMER", "ADMIN")
 
-# Jeton OAuth 2.0 du comptable externe (client credentials)
-OAUTH_ALGORITHM = "HS256"
-OAUTH_ISSUER = "msoa-oauth"
+# Scope OAuth 2.0 du comptable externe (jeton emis par Auth, client accounting-client)
 OAUTH_SCOPE_READ = "payments:read"
-OAUTH_SIGNING_SECRET = os.getenv("OAUTH_SIGNING_SECRET",
-                                 "change-me-oauth-signing-secret-32-bytes")
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -46,42 +46,17 @@ def _public_key() -> str:
     return key.replace("\\n", "\n")
 
 
-def _decode_auth(token: str) -> dict:
-    return jwt.decode(
-        token,
-        _public_key(),
-        algorithms=[ALGORITHM],
-        issuer=ISSUER,
-        audience=AUDIENCE,
-        options={"require": ["exp", "iat", "sub", "iss", "aud"]},
-    )
-
-
-def _decode_oauth(token: str) -> dict:
-    return jwt.decode(
-        token,
-        OAUTH_SIGNING_SECRET,
-        algorithms=[OAUTH_ALGORITHM],
-        issuer=OAUTH_ISSUER,
-        audience=AUDIENCE,
-        options={"require": ["exp", "iat", "sub", "iss", "aud", "scope"]},
-    )
-
-
 def decode_token(token: str) -> dict:
-    """Accepte un jeton utilisateur Auth (RS256) ou un jeton client OAuth."""
+    """Verifie un jeton Auth (RS256) : utilisateur (role) ou client OAuth (scope)."""
     try:
-        return _decode_auth(token)
-    except HTTPException:
-        # Cle publique Auth non configuree (ex. test local OAuth seulement) :
-        # on essaie le jeton client OAuth.
-        pass
-    except jwt.ExpiredSignatureError:
-        raise _unauthorized("Token expired.")
-    except jwt.InvalidTokenError:
-        pass
-    try:
-        return _decode_oauth(token)
+        return jwt.decode(
+            token,
+            _public_key(),
+            algorithms=[ALGORITHM],
+            issuer=ISSUER,
+            audience=AUDIENCE,
+            options={"require": ["exp", "iat", "sub", "iss", "aud"]},
+        )
     except jwt.ExpiredSignatureError:
         raise _unauthorized("Token expired.")
     except jwt.InvalidTokenError:
