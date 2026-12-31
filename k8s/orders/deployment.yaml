@@ -29,6 +29,9 @@ spec:
         - name: jwt-public
           configMap:
             name: jwt-public-key
+        - name: inventory-mtls
+          secret:
+            secretName: orders-inventory-mtls
       containers:
         - name: orders
           image: noraidouaouzal/orders-service:2.7-auth24
@@ -36,6 +39,9 @@ spec:
           volumeMounts:
             - name: jwt-public
               mountPath: /keys/public
+              readOnly: true
+            - name: inventory-mtls
+              mountPath: /etc/inventory-tls
               readOnly: true
 
           ports:
@@ -60,6 +66,12 @@ spec:
               value: "http://shipping-service:8086"
             - name: JWT_PUBLIC_KEY_FILE
               value: "/keys/public/jwt-public.pem"
+            - name: INVENTORY_TLS_CA
+              value: /etc/inventory-tls/ca.crt
+            - name: INVENTORY_TLS_CERT
+              value: /etc/inventory-tls/orders.crt
+            - name: INVENTORY_TLS_KEY
+              value: /etc/inventory-tls/orders.key
 
           startupProbe:
             httpGet:

@@ -110,8 +110,15 @@ services:
       JWT_PUBLIC_KEY_FILE: /etc/auth/public.pem
       INVENTORY_OAUTH_SIGNING_SECRET: ${INVENTORY_OAUTH_SIGNING_SECRET:-}
       OAUTH_INVENTORY_SECRET: ${OAUTH_INVENTORY_SECRET:-}
+      GRPC_TLS_CERT: /etc/inventory-tls/server.crt
+      GRPC_TLS_KEY: /etc/inventory-tls/server.key
+      GRPC_TLS_CA: /etc/inventory-tls/ca.crt
+      GRPC_ALLOWED_CN: orders-service
     volumes:
       - ../k8s/payments-service/public-auth.pem:/etc/auth/public.pem:ro
+      - ../msoa-backend/inventory-service/certs/ca.crt:/etc/inventory-tls/ca.crt:ro
+      - ../msoa-backend/inventory-service/certs/server.crt:/etc/inventory-tls/server.crt:ro
+      - ../msoa-backend/inventory-service/certs/server.key:/etc/inventory-tls/server.key:ro
     depends_on:
       inventory-db:
         condition: service_healthy
@@ -119,7 +126,7 @@ services:
         condition: service_started
 
   orders-service:
-    image: noraidouaouzal/orders-service:2.1
+    image: noraidouaouzal/orders-service:2.7-auth24
     environment:
       PORT: 8084
       AUTH_URL: http://auth-service:8081
@@ -128,8 +135,16 @@ services:
       INVENTORY_TRANSPORT: grpc
       INVENTORY_GRPC_URL: inventory-service:50051
       SHIPPING_URL: http://shipping-service:8086
+      JWT_PUBLIC_KEY_FILE: /keys/public/jwt-public.pem
+      INVENTORY_TLS_CA: /etc/inventory-tls/ca.crt
+      INVENTORY_TLS_CERT: /etc/inventory-tls/orders.crt
+      INVENTORY_TLS_KEY: /etc/inventory-tls/orders.key
     volumes:
       - orders_data:/app/msoa_sqlite_databases/orders
+      - ../k8s/payments-service/public-auth.pem:/keys/public/jwt-public.pem:ro
+      - ../msoa-backend/inventory-service/certs/ca.crt:/etc/inventory-tls/ca.crt:ro
+      - ../msoa-backend/inventory-service/certs/orders.crt:/etc/inventory-tls/orders.crt:ro
+      - ../msoa-backend/inventory-service/certs/orders.key:/etc/inventory-tls/orders.key:ro
     depends_on:
       - auth-service
       - catalog-service
