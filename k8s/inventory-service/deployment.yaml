@@ -34,6 +34,14 @@ spec:
             - name: OAUTH_INVENTORY_SECRET
               valueFrom:
                 secretKeyRef: { name: inventory-secrets, key: client-secret }
+            - name: GRPC_TLS_CERT
+              value: /etc/inventory-tls/server.crt
+            - name: GRPC_TLS_KEY
+              value: /etc/inventory-tls/server.key
+            - name: GRPC_TLS_CA
+              value: /etc/inventory-tls/ca.crt
+            - name: GRPC_ALLOWED_CN
+              value: orders-service
           readinessProbe:
             httpGet:
               path: /health
@@ -57,7 +65,13 @@ spec:
             - name: auth-public-key
               mountPath: /keys/public
               readOnly: true
+            - name: inventory-mtls
+              mountPath: /etc/inventory-tls
+              readOnly: true
       volumes:
         - name: auth-public-key
           configMap:
             name: jwt-public-key
+        - name: inventory-mtls
+          secret:
+            secretName: inventory-grpc-mtls
