@@ -1,4 +1,4 @@
-﻿apiVersion: autoscaling/v2
+apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: catalog-service-hpa
@@ -8,7 +8,7 @@ spec:
     kind: Deployment
     name: catalog-service
   minReplicas: 1
-  maxReplicas: 5
+  maxReplicas: 6
   metrics:
     - type: Resource
       resource:

@@ -35,6 +35,15 @@ CLIENTS = {
         "OAUTH_PAYMENTS_CLIENT_SECRET",
         ("orders:pay",),
     ),
+    os.getenv("OAUTH_SUPPLIER_CLIENT_ID", "supplier-client"): (
+        "OAUTH_SUPPLIER_CLIENT_SECRET",
+        ("products:write",),
+    ),
+}
+
+# client_id -> identifiant du fournisseur propriétaire (claim supplier_id)
+SUPPLIER_IDS = {
+    os.getenv("OAUTH_SUPPLIER_CLIENT_ID", "supplier-client"): os.getenv("OAUTH_SUPPLIER_ID", "supplier-1"),
 }
 
 
@@ -98,6 +107,8 @@ class OAuthTokenView(APIView):
             "exp": now + TOKEN_TTL,
             "jti": str(uuid.uuid4()),
         }
+        if client_id in SUPPLIER_IDS:
+            claims["supplier_id"] = SUPPLIER_IDS[client_id]
         access_token = jwt.encode(claims, signing_key, algorithm="RS256")
         return Response(
             {

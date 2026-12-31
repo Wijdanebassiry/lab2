@@ -1,4 +1,4 @@
-﻿apiVersion: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: catalog-service
@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: catalog-service
-          image: zohrajaraf/catalog-service:1.0
+          image: zohrajaraf/catalog-service:2.0
           ports:
             - containerPort: 8082
           env:
@@ -26,9 +26,13 @@ spec:
               value: "8082"
             - name: FRONTEND_ORIGIN
               value: "http://localhost:5173"
+            - name: DB_PATH
+              value: /data/catalog.db
+            - name: JWT_PUBLIC_KEY_FILE
+              value: /etc/auth/jwt-public.pem
           resources:
             requests:
-              cpu: "100m"
+              cpu: "200m"
               memory: "128Mi"
             limits:
               cpu: "500m"
@@ -36,6 +40,12 @@ spec:
           volumeMounts:
             - name: sqlite-data
               mountPath: /data
+            - name: jwt-public
+              mountPath: /etc/auth
+              readOnly: true
       volumes:
         - name: sqlite-data
           emptyDir: {}
+        - name: jwt-public
+          configMap:
+            name: jwt-public-key

@@ -4,6 +4,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const { requireProductWriter } = require('./auth');
 
 // Config
 const PORT = Number(process.env.PORT);
@@ -18,10 +19,11 @@ const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch
 // App
 const app = express();
 app.use(helmet());
-app.use(cors({ origin: ALLOWED_ORIGINS, methods: ['GET'], allowedHeaders: ['Content-Type', 'Authorization'] }));
+app.use(cors({ origin: ALLOWED_ORIGINS, methods: ['GET', 'POST', 'PUT'], allowedHeaders: ['Content-Type', 'Authorization'] }));
 app.use(express.json({ limit: '10kb' }));
 
 // Database
+const PUBLIC_COLUMNS = 'id, name, category, price, image, description';
 // catalog.db is not versioned (*.db is git-ignored): the table is created and seeded on first start.
 const SEED_PRODUCTS = [
     [1, 'ThinkPad Laptop', 'Electronics', 8499.0, '', 'Business laptop'],
@@ -58,8 +60,14 @@ async function initDatabase() {
         category TEXT NOT NULL,
         price REAL NOT NULL CHECK(price >= 0),
         image TEXT NOT NULL DEFAULT '',
-        description TEXT NOT NULL DEFAULT ''
+        description TEXT NOT NULL DEFAULT '',
+        supplier_id TEXT
     )`);
+    // Base déjà existante : ajouter la colonne du propriétaire.
+    const columns = await new Promise((resolve, reject) => {
+        db.all("PRAGMA table_info(products)", (err, r) => { if (err) reject(err); else resolve(r); });
+    });
+    if (!columns.some(c => c.name === 'supplier_id')) await run("ALTER TABLE products ADD COLUMN supplier_id TEXT");
     const row = await new Promise((resolve, reject) => {
         db.get("SELECT COUNT(*) AS n FROM products", (err, r) => { if (err) reject(err); else resolve(r); });
     });
@@ -117,14 +125,14 @@ app.use('/products', (req, res, next) => {
 
 // 1. GET ALL PRODUCTS
 app.get('/products', wrap(async (req, res) => {
-    res.json(await all("SELECT * FROM products"));
+    res.json(await all(`SELECT ${PUBLIC_COLUMNS} FROM products`));
 }));
 
 // 2. GET PRODUCT BY ID
 app.get('/products/:id', wrap(async (req, res) => {
     const id = req.params.id;
     if (!id || id.length > 100) throw new HttpError(400, 'Invalid product id.');
-    const product = await get("SELECT * FROM products WHERE id = ?", [id]);
+    const product = await get(`SELECT ${PUBLIC_COLUMNS} FROM products WHERE id = ?`, [id]);
     if (!product) throw new HttpError(404, 'Product not found.');
     res.json(product);
 }));
@@ -132,7 +140,7 @@ app.get('/products/:id', wrap(async (req, res) => {
 // 3. V2 - GET ALL PRODUCTS (price = { amount, currency })
 app.get('/v2/products', wrap(async (req, res) => {
     const currency = readCurrency(req);
-    const rows = await all("SELECT * FROM products");
+    const rows = await all(`SELECT ${PUBLIC_COLUMNS} FROM products`);
     res.json(rows.map(p => toV2(p, currency)));
 }));
 
@@ -141,9 +149,54 @@ app.get('/v2/products/:id', wrap(async (req, res) => {
     const currency = readCurrency(req);
     const id = req.params.id;
     if (!id || id.length > 100) throw new HttpError(400, 'Invalid product id.');
-    const product = await get("SELECT * FROM products WHERE id = ?", [id]);
+    const product = await get(`SELECT ${PUBLIC_COLUMNS} FROM products WHERE id = ?`, [id]);
     if (!product) throw new HttpError(404, 'Product not found.');
     res.json(toV2(product, currency));
+}));
+
+// 5. ÉCRITURE : ADMIN ou fournisseur (OAuth 2.0 client credentials)
+const FIELDS = ['name', 'category', 'price', 'image', 'description'];
+
+function readProduct(body, partial) {
+    const data = {};
+    for (const field of FIELDS) {
+        const value = body?.[field];
+        if (value === undefined) continue;
+        const valid = field === 'price'
+            ? Number.isFinite(value) && value >= 0
+            : typeof value === 'string' && value.length <= 500;
+        if (!valid) throw new HttpError(400, `Invalid ${field}.`);
+        data[field] = value;
+    }
+    if (!partial && (!data.name?.trim() || !data.category?.trim() || data.price === undefined)) {
+        throw new HttpError(400, 'name, category and price are required.');
+    }
+    if (Object.keys(data).length === 0) throw new HttpError(400, 'Nothing to update.');
+    return data;
+}
+
+app.post('/products', requireProductWriter, wrap(async (req, res) => {
+    const data = readProduct(req.body, false);
+    await ready;
+    const names = [...Object.keys(data), 'supplier_id'];
+    const values = [...Object.values(data), req.writer.supplierId];
+    const id = await new Promise((resolve, reject) => {
+        db.run(`INSERT INTO products (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`,
+            values, function (err) { if (err) reject(err); else resolve(this.lastID); });
+    });
+    res.status(201).json(await get(`SELECT ${PUBLIC_COLUMNS} FROM products WHERE id = ?`, [id]));
+}));
+
+app.put('/products/:id', requireProductWriter, wrap(async (req, res) => {
+    const data = readProduct(req.body, true);
+    const product = await get('SELECT supplier_id FROM products WHERE id = ?', [req.params.id]);
+    if (!product) throw new HttpError(404, 'Product not found.');
+    if (!req.writer.isAdmin && product.supplier_id !== req.writer.supplierId) {
+        throw new HttpError(403, 'You can only update your own products.');
+    }
+    const sets = Object.keys(data).map(name => `${name} = ?`).join(', ');
+    await run(`UPDATE products SET ${sets} WHERE id = ?`, [...Object.values(data), req.params.id]);
+    res.json(await get(`SELECT ${PUBLIC_COLUMNS} FROM products WHERE id = ?`, [req.params.id]));
 }));
 
 // Error handling
