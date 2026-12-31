@@ -52,7 +52,7 @@ services:
 
   auth-service:
     # 2.3 = Auth 2.2 + OAuth /oauth/token, a construire/pousser apres validation
-    image: hibabounaga/auth-service:2.4
+    image: hibabounaga/auth-service:2.5
     environment:
       ALLOWED_HOSTS: auth-service,localhost,127.0.0.1
       DB_HOST: auth-db
@@ -65,6 +65,7 @@ services:
       OAUTH_INVENTORY_CLIENT_SECRET: ${OAUTH_INVENTORY_CLIENT_SECRET:?set in .env}
       OAUTH_ACCOUNTING_CLIENT_SECRET: ${OAUTH_ACCOUNTING_CLIENT_SECRET:?set in .env}
       OAUTH_PAYMENTS_CLIENT_SECRET: ${OAUTH_PAYMENTS_CLIENT_SECRET:?set in .env}
+      OAUTH_SUPPLIER_CLIENT_SECRET: ${OAUTH_SUPPLIER_CLIENT_SECRET:?set in .env}
     volumes:
       - ./keys/private:/keys/private:ro
       - ./keys/public:/keys/public:ro
@@ -75,14 +76,16 @@ services:
         condition: service_started
 
   catalog-service:
-    image: zohrajaraf/catalog-service:1.0
+    image: zohrajaraf/catalog-service:2.0
     environment:
       HOST: 0.0.0.0
       PORT: 8082
       FRONTEND_ORIGIN: http://localhost:5173
       DB_PATH: /app/data/catalog.db
+      JWT_PUBLIC_KEY_FILE: /etc/auth/jwt-public.pem
     volumes:
       - catalog_data:/app/data
+      - ./keys/public/jwt-public.pem:/etc/auth/jwt-public.pem:ro
 
   inventory-db:
     image: postgres:16
