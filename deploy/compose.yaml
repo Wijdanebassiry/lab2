@@ -24,15 +24,16 @@ services:
     volumes:
       - kafka_data:/var/lib/kafka/data
 
-  mysql:
-    image: mysql:8.4
+  shipping-db:
+    image: postgres:16
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: shipping_db
+      POSTGRES_USER: shipping_user
+      POSTGRES_PASSWORD: shipping_pass
+      POSTGRES_DB: shipping_db
     volumes:
-      - mysql_data:/var/lib/mysql
+      - shipping_pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      test: ["CMD", "pg_isready", "-U", "shipping_user", "-d", "shipping_db"]
       interval: 10s
       retries: 10
 
@@ -154,22 +155,24 @@ services:
 
 
   shipping-service:
-    image: hajbentyuiop/shipping-service:1.0
+    image: hajbentyuiop/shipping-service:3.2
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/shipping_db
-      DB_USERNAME: root
-      DB_PASSWORD: root
+      DB_URL: jdbc:postgresql://shipping-db:5432/shipping_db
+      DB_USERNAME: shipping_user
+      DB_PASSWORD: shipping_pass
       ORDERS_URL: http://orders-service:8084
-      AUTH_URL: http://auth-service:8081
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
     depends_on:
-      mysql:
+      shipping-db:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      kafka:
+        condition: service_started
 
   api-gateway:
     image: wijdanebassiry/api-gateway:1.0
@@ -179,7 +182,7 @@ services:
 volumes:
   rabbitmq_data:
   kafka_data:
-  mysql_data:
+  shipping_pg_data:
   auth_data:
   auth_pg_data:
   catalog_data:
