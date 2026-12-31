@@ -1,7 +1,8 @@
-process.env.INVENTORY_TRANSPORT = "rest";
+﻿process.env.INVENTORY_TRANSPORT = "rest";
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const http = require("node:http");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -13,6 +14,35 @@ let appServer;
 let db;
 let baseUrl;
 let tempDir;
+let signingPrivateKey;
+let customerToken;
+let adminToken;
+let paymentsToken;
+
+function createToken(payload) {
+  const header = Buffer.from(JSON.stringify({
+    alg: "RS256",
+    typ: "JWT"
+  })).toString("base64url");
+
+  const body = Buffer.from(JSON.stringify({
+    iss: "msoa-auth",
+    aud: "msoa-api",
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    token_type: "access",
+    ...payload
+  })).toString("base64url");
+
+  const signingInput = `${header}.${body}`;
+  const signature = crypto.sign(
+    "RSA-SHA256",
+    Buffer.from(signingInput),
+    signingPrivateKey
+  ).toString("base64url");
+
+  return `${signingInput}.${signature}`;
+}
 
 let inventoryStatus = 200;
 const shipmentStatuses = new Map();
@@ -47,7 +77,7 @@ function insertOrder(id, status = "PENDING_PAYMENT") {
 }
 
 // Send requests with CUSTOMER or ADMIN token
-async function send(method, route, body, token = "valid-token") {
+async function send(method, route, body, token = customerToken) {
   return fetch(`${baseUrl}${route}`, {
     method,
     headers: {
@@ -78,31 +108,40 @@ test.before(async () => {
 
   process.env.ORDERS_DB_PATH = dbPath;
 
+  // Generate temporary RSA keys and real RS256 test tokens.
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+
+  signingPrivateKey = privateKey;
+  const publicKeyPath = path.join(tempDir, "jwt-public.pem");
+  fs.writeFileSync(publicKeyPath, publicKey.export({
+    type: "spki",
+    format: "pem"
+  }));
+  process.env.JWT_PUBLIC_KEY_FILE = publicKeyPath;
+
+  customerToken = createToken({
+    sub: "user-1",
+    user_id: "user-1",
+    role: "CUSTOMER"
+  });
+
+  adminToken = createToken({
+    sub: "admin-1",
+    user_id: "admin-1",
+    role: "ADMIN"
+  });
+
+  paymentsToken = createToken({
+    sub: "payments-service",
+    client_id: "payments-service",
+    scope: ["orders:pay"]
+  });
+
   // Mock external services.
   mockServer = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
-
-    // Auth service
-    if (req.url === "/api/auth/me") {
-      if (req.headers.authorization === "Bearer valid-token") {
-        return res.end(JSON.stringify({
-          id: "user-1",
-          role: "CUSTOMER"
-        }));
-      }
-
-      if (req.headers.authorization === "Bearer admin-token") {
-        return res.end(JSON.stringify({
-          id: "admin-1",
-          role: "ADMIN"
-        }));
-      }
-
-      res.statusCode = 401;
-      return res.end(JSON.stringify({
-        message: "Invalid token"
-      }));
-    }
 
     // Catalog service (API v2: price = { amount, currency })
     if (req.method === "GET" && req.url === "/v2/products/1?currency=MAD") {
@@ -139,7 +178,7 @@ test.before(async () => {
       );
 
       // Verify that Orders forwards the authorization token.
-      if (req.headers.authorization !== "Bearer valid-token") {
+      if (![customerToken, adminToken].some(token => req.headers.authorization === `Bearer ${token}`)) {
         res.statusCode = 401;
         return res.end(JSON.stringify({
           message: "Missing authorization token."
@@ -218,6 +257,7 @@ test.after(async () => {
   delete process.env.CATALOG_URL;
   delete process.env.INVENTORY_URL;
   delete process.env.SHIPPING_URL;
+  delete process.env.JWT_PUBLIC_KEY_FILE;
 });
 
 // ------------------------------------
@@ -261,7 +301,7 @@ test("ADMIN can see all users' orders", async () => {
     "GET",
     "/api/orders",
     undefined,
-    "admin-token"
+    adminToken
   );
 
   assert.equal(response.status, 200);
@@ -278,7 +318,7 @@ test("ADMIN can access another user's order details", async () => {
     "GET",
     "/api/orders/order-2",
     undefined,
-    "admin-token"
+    adminToken
   );
 
   assert.equal(response.status, 200);
@@ -350,14 +390,15 @@ test("POST /api/orders returns 409 when stock is insufficient", async () => {
 });
 
 // ------------------------------------
-// PATCH tests (2)
+// PATCH tests (6)
 // ------------------------------------
 
 test("PATCH /api/orders/:id/status accepts a valid transition", async () => {
   const response = await send(
     "PATCH",
     "/api/orders/order-1/status",
-    { status: "PAID" }
+    { status: "PAID" },
+    paymentsToken
   );
 
   assert.equal(response.status, 200);
@@ -369,17 +410,66 @@ test("PATCH /api/orders/:id/status accepts a valid transition", async () => {
 
 test("PATCH /api/orders/:id/status rejects an invalid transition", async () => {
   insertOrder("patch-invalid");
-
   const response = await send(
     "PATCH",
     "/api/orders/patch-invalid/status",
-    { status: "DELIVERED" }
+    { status: "DELIVERED" },
+    adminToken
   );
 
   assert.equal(response.status, 400);
 });
 
 // ------------------------------------
+test("CUSTOMER cannot mark a PAID order as SHIPPED", async () => {
+  insertOrder("customer-shipped", "PAID");
+
+  const response = await send(
+    "PATCH",
+    "/api/orders/customer-shipped/status",
+    { status: "SHIPPED" }
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("CUSTOMER cannot mark a SHIPPED order as DELIVERED", async () => {
+  insertOrder("customer-delivered", "SHIPPED");
+
+  const response = await send(
+    "PATCH",
+    "/api/orders/customer-delivered/status",
+    { status: "DELIVERED" }
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("ADMIN can mark a PAID order as SHIPPED", async () => {
+  insertOrder("admin-shipped", "PAID");
+
+  const response = await send(
+    "PATCH",
+    "/api/orders/admin-shipped/status",
+    { status: "SHIPPED" },
+    adminToken
+  );
+
+  assert.equal(response.status, 200);
+});
+
+test("ADMIN can mark a SHIPPED order as DELIVERED", async () => {
+  insertOrder("admin-delivered", "SHIPPED");
+
+  const response = await send(
+    "PATCH",
+    "/api/orders/admin-delivered/status",
+    { status: "DELIVERED" },
+    adminToken
+  );
+
+  assert.equal(response.status, 200);
+});
 // Cancellation tests (3)
 // ------------------------------------
 

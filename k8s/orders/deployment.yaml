@@ -25,10 +25,18 @@ spec:
         app: orders
 
     spec:
+      volumes:
+        - name: jwt-public
+          configMap:
+            name: jwt-public-key
       containers:
         - name: orders
-          image: noraidouaouzal/orders-service:2.1
+          image: noraidouaouzal/orders-service:2.7-auth24
           imagePullPolicy: IfNotPresent
+          volumeMounts:
+            - name: jwt-public
+              mountPath: /keys/public
+              readOnly: true
 
           ports:
             - name: http
@@ -50,6 +58,8 @@ spec:
               value: "inventory-service:50051"
             - name: SHIPPING_URL
               value: "http://shipping-service:8086"
+            - name: JWT_PUBLIC_KEY_FILE
+              value: "/keys/public/jwt-public.pem"
 
           startupProbe:
             httpGet:
@@ -78,7 +88,7 @@ spec:
           resources:
             requests:
               memory: "128Mi"
-              cpu: "100m"
+              cpu: "200m"
             limits:
               memory: "256Mi"
               cpu: "500m"
