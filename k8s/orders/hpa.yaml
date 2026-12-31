@@ -9,11 +9,11 @@ spec:
     kind: Deployment
     name: orders-deployment
   minReplicas: 1
-  maxReplicas: 5
+  maxReplicas: 6
   metrics:
     - type: Resource
       resource:
         name: cpu
         target:
-          type: AverageValue
-          averageValue: 100m
+          type: Utilization
+          averageUtilization: 70

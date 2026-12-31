@@ -523,18 +523,16 @@ app.patch("/api/orders/:id/status", authenticate, (req, res) => {
           message: "Only payments-service with orders:pay can mark an order as PAID."
         });
       }
+    } else if (["SHIPPED", "DELIVERED"].includes(status)) {
+      if (req.user.type !== "user" || req.user.role !== "ADMIN") {
+        return res.status(403).json({
+          message: "Only ADMIN users can mark orders as SHIPPED or DELIVERED."
+        });
+      }
     } else {
-      if (req.user.type !== "user") {
-        return res.status(403).json({
-          message: "A user token is required for this transition."
-        });
-      }
-
-      if (String(order.user_id) !== String(req.user.id)) {
-        return res.status(403).json({
-          message: "You are not allowed to update this order."
-        });
-      }
+      return res.status(400).json({
+        message: "Unsupported order status transition."
+      });
     }
 
     const transitions = {
