@@ -24,9 +24,13 @@ extendedKeyUsage=clientAuth
 EOF
 
 # 1. CA privee "msoa-ca" (autorite de certification interne)
+# keyUsage=keyCertSign est exige par Python/OpenSSL sous Windows.
 openssl genrsa -out ca.key 2048 2>/dev/null
 openssl req -x509 -new -nodes -key ca.key -sha256 -days 365 \
-  -subj "/CN=msoa-ca" -out ca.crt
+  -subj "/CN=msoa-ca" \
+  -addext "basicConstraints=critical,CA:TRUE" \
+  -addext "keyUsage=critical,keyCertSign,cRLSign" \
+  -out ca.crt
 
 # 2. Certificat serveur de Payments (CN=payments-service)
 openssl genrsa -out server.key 2048 2>/dev/null
@@ -49,7 +53,10 @@ openssl x509 -req -in shipping.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
 # 5. Seconde CA "rogue-ca" non fiable et son certificat client (meme CN Orders)
 openssl genrsa -out rogue-ca.key 2048 2>/dev/null
 openssl req -x509 -new -nodes -key rogue-ca.key -sha256 -days 365 \
-  -subj "/CN=rogue-ca" -out rogue-ca.crt
+  -subj "/CN=rogue-ca" \
+  -addext "basicConstraints=critical,CA:TRUE" \
+  -addext "keyUsage=critical,keyCertSign,cRLSign" \
+  -out rogue-ca.crt
 openssl genrsa -out rogue.key 2048 2>/dev/null
 openssl req -new -key rogue.key -subj "/CN=orders-service" -out rogue.csr
 openssl x509 -req -in rogue.csr -CA rogue-ca.crt -CAkey rogue-ca.key -CAcreateserial \
